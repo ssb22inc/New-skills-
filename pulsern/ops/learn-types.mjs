@@ -32,7 +32,7 @@ export const TYPE_ARTICLES = [
   </tbody>
 </table>
 </div>
-<p class="source-note"><b>Evidence for the format:</b> NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. Scoring rules come from the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
+<p class="source-note"><b>Evidence for the format:</b> NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. Scoring rules come from NCSBN's <a href="#source-ncsbn-current-scoring-models">current scoring models</a> page, the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
 
 <h2>A consistency-first method</h2>
 <p>The NCLEX does not require candidates to fill the targets in a particular reasoning order. One useful study method is:</p>
@@ -78,6 +78,8 @@ export const TYPE_ARTICLES = [
 <h2 id="matrix-boundary" style="margin-top:0">Scoring boundary</h2>
 <p>When each row asks for one choice, the item is scored zero/one, one point per correct row. When a row lets you check more than one column, plus/minus applies to that item. Read the directions above the grid.</p>
 </div>
+
+<p class="source-note"><b>Evidence:</b> The scoring rules come from NCSBN's <a href="#source-ncsbn-current-scoring-models">current scoring models</a> page, the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
 
 <p><b>Study method:</b> treat each row as its own reasoning task, then review the complete grid.</p>
 
@@ -126,7 +128,7 @@ export const TYPE_ARTICLES = [
 <p>Each drop-down asks for one choice, so it's scored zero/one: one point for each correct blank. When two drop-downs form a cause-and-effect pair ("the client is at risk for ___ as evidenced by ___"), NCSBN uses rationale scoring, and you earn the point only when both blanks are right.</p>
 </div>
 
-<p class="source-note"><b>Evidence:</b> Item-format context comes from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
+<p class="source-note"><b>Evidence:</b> Item-format context comes from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from NCSBN's <a href="#source-ncsbn-current-scoring-models">current scoring models</a> page, the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
 
 <h2>A consistency-checking study method</h2>
 <ol>
@@ -170,7 +172,7 @@ export const TYPE_ARTICLES = [
 <p>NCSBN scores highlight items plus/minus. Each correct highlight earns a point, each wrong highlight takes one away, and the item never scores below zero. Highlight only what the stem asks for.</p>
 </div>
 
-<p class="source-note"><b>Evidence:</b> The format and clinical-judgment context come from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
+<p class="source-note"><b>Evidence:</b> The format and clinical-judgment context come from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. NCSBN's <a href="#source-ncsbn-current-scoring-models">current scoring models</a> page defines plus/minus scoring, and partial credit is described in the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
 
 <h2>A stem-first study method</h2>
 <ol>
@@ -222,7 +224,7 @@ export const TYPE_ARTICLES = [
 <p>A select-all-that-apply item doesn't tell you how many options are correct, so NCSBN scores it plus/minus. Each correct pick earns a point, each wrong pick takes one away, and the item never scores below zero. Choosing extra options to be safe costs points.</p>
 </div>
 
-<p class="source-note"><b>Evidence:</b> Item-format context comes from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
+<p class="source-note"><b>Evidence:</b> Item-format context comes from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from NCSBN's <a href="#source-ncsbn-current-scoring-models">current scoring models</a> page, the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
 
 <h2>An option-by-option study method</h2>
 <ol>
