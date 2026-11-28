@@ -1,0 +1,71 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "39beb544b68a8688cf9521582431c432f8dc0232",
+    "head": "d77ceb2b85ba2cf70496ab1906e5002ca8f12c9d",
+    "pr": "194"
+  },
+  "reviewedAt": "2026-11-28T14:05:13.692Z",
+  "filesReviewed": [
+    "pulsern/content-review-records.json",
+    "pulsern/ops/learn-types.mjs",
+    "pulsern/ops/seo-content-policy.mjs",
+    "pulsern/ops/seo-guardian.mjs",
+    "pulsern/public/content-provenance.json",
+    "pulsern/public/learn/bow-tie-questions/index.html",
+    "pulsern/public/learn/cloze-drop-down-questions/index.html",
+    "pulsern/public/learn/highlight-questions/index.html",
+    "pulsern/public/learn/matrix-grid-questions/index.html",
+    "pulsern/public/learn/select-all-that-apply-strategy/index.html",
+    "pulsern/src/landing.jsx",
+    "pulsern/tests/seo-guardian.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "severity": "blocker",
+      "file": "pulsern/ops/learn-types.mjs",
+      "line": null,
+      "title": "User-facing `updated` dates are false after content changes",
+      "problem": "The TYPE_ARTICLES entries for `bow-tie-questions`, `matrix-grid-questions`, `cloze-drop-down-questions`, `highlight-questions`, and `select-all-that-apply-strategy` each have `updated` set to `2026-08-28` (or `2026-08-29` for SATA). This PR modifies those articles' bodies, source citations, and provenance, and `reviewedAt` is `2026-11-28`, but the visible `updated` date and JSON-LD `dateModified` remain August. A student sees “Updated Aug 28, 2026” on a page whose content changed on Nov 28, 2026 — a false user-facing claim. The same stale dates appear in `public/content-provenance.json` and the rendered page digests.",
+      "failure_scenario": "Reader visits `/learn/bow-tie-questions/` after this change; page says updated Aug 28 but the scoring citations changed Nov 28, violating the project's claims-hygiene rule.",
+      "fix": "Update `updated` for all five articles to `2026-11-28` and regenerate the corresponding `dateModified` in JSON-LD and provenance.",
+      "confidence": "high"
+    },
+    {
+      "severity": "major",
+      "file": "pulsern/ops/seo-content-policy.mjs",
+      "line": null,
+      "title": "`scoringModels` locator likely omits Highlight from +/- scoring",
+      "problem": "The new `SOURCES.scoringModels` locator says: “0/1 scoring (Matrix Multiple Choice, Multiple Response Select N, Drop-Down Cloze, Drop-Down Table, Bowtie); +/- scoring (Multiple Response SATA, Matrix MR); rationale scoring for paired items.” NCSBN's current scoring models page is believed to list Highlight as a +/- scored item type, but Highlight is absent. This source summary is displayed in the source list of `/learn/highlight-questions/` and the other five guides, potentially misleading students about the source contents. I could not fetch the Zendesk page from here, so confidence is medium.",
+      "failure_scenario": "Student opens the source list on the highlight article, sees “+/- scoring (Multiple Response SATA, Matrix MR)” and no Highlight, while the article above states highlight is plus/minus — confusing or undermining the citation.",
+      "fix": "Verify the actual page and update the locator to include Highlight if it is listed, or otherwise correct the summary.",
+      "confidence": "medium"
+    },
+    {
+      "severity": "minor",
+      "file": "pulsern/public/content-provenance.json",
+      "line": null,
+      "title": "Claim source mappings do not include the newly cited scoring-models source",
+      "problem": "For each of the five guides, the claim `multi-key-partial-credit-methods` (and similar scoring claims) still lists only `ncsbn-2026-rn-test-plan` and `ncsbn-nclex-faqs` as `sourceIds`, even though the content now cites `ncsbn-current-scoring-models` as a source for scoring rules and the review scope says “Source added Nov 28, 2026 … citing NCSBN's current scoring models page.” The guardian only checks that referenced sourceIds resolve, so this passes, but the claim-level provenance is incomplete relative to the actual sources used.",
+      "failure_scenario": "An auditor or future re-reviewer reads a claim expecting all supporting sources; the new scoring-model source is missing from the claim mapping despite being used in the content.",
+      "fix": "Add `ncsbn-current-scoring-models` to the appropriate claim `sourceIds` for the scoring-related claims.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "promptTokens": 88510,
+    "completionTokens": 9376,
+    "reasoningTokens": 8491,
+    "costUsd": 0.06554215
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The change adds a new NCSBN scoring-models source and updates provenance, but it leaves stale modification dates on five public guides and likely mis-summarizes the new source on the highlight page. The guardian will pass because it does not check date freshness or locator accuracy, so these defects could ship.",
+  "counts": {
+    "blocker": 1,
+    "major": 1,
+    "minor": 1
+  }
+}
