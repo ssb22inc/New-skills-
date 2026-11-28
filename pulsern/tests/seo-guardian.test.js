@@ -647,7 +647,7 @@ describe("SEO guardian", () => {
     expect(guide.body).not.toContain("gives you nothing for that");
     expect(guide.body).not.toContain("incorrect condition usually costs you the whole item");
     expect(guide.body).not.toContain("Early hypoxaemia");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 18 matrix guidance qualified and source-bound", () => {
@@ -657,7 +657,7 @@ describe("SEO guardian", () => {
     expect(guide.body).toContain("When a row lets you check more than one column, plus/minus applies to that item");
     expect(guide.body).not.toContain("usually scored <b>row by row</b>");
     expect(guide.body).not.toContain("Each finding you classify correctly can earn credit independently");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 19 cloze guidance qualified and source-bound", () => {
@@ -670,7 +670,7 @@ describe("SEO guardian", () => {
     expect(guide.body).not.toContain("linked selections must agree with one another to earn credit");
     expect(guide.body).not.toContain("blanks 2 and 3 are almost certainly wrong");
     expect(guide.body).not.toContain("Answer out of order");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 20 highlight guidance qualified and source-bound", () => {
@@ -683,7 +683,7 @@ describe("SEO guardian", () => {
     expect(guide.body).not.toContain("These items commonly use +/- scoring");
     expect(guide.body).not.toContain("two or three things");
     expect(guide.body).not.toContain("expected value near zero");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 21 SATA guidance qualified and source-bound", () => {
@@ -696,7 +696,7 @@ describe("SEO guardian", () => {
     expect(guide.body).not.toContain("expected value is roughly zero");
     expect(guide.body).not.toContain("Under older all-or-nothing scoring");
     expect(guide.body).not.toContain("Options containing always, never");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 22 ordering guidance qualified and source-bound", () => {

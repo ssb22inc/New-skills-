@@ -204,7 +204,7 @@ export default function LandingPage({ onSignIn, onStart }) {
           <div className="land-container">
             <div className="land-section-head">
               <div className="land-eyebrow">Inside the app</div>
-              <h2>A Today round, then the question that fits you.</h2>
+              <h2>Start with what's due. Then study what you're weakest at.</h2>
               <p>The day starts with what's due. Adaptive practice follows. The lab reference opens over the question, so you can check a value without leaving it.</p>
             </div>
             <div className="land-screen-grid">
