@@ -131,38 +131,38 @@ export const SAMPLE_ARTICLES = [
 
 <section class="question" aria-labelledby="priority-q3">
 <h2 id="priority-q3">Question 3: Assessment versus action</h2>
-<p>Which principle best determines whether the nurse should assess again or act first?</p>
+<p>Four updates arrive at once. Which client should the nurse see first?</p>
 <ol class="options" type="A">
-  <li>Assessment must always precede every intervention.</li>
-  <li>Action is always preferred because reassessment wastes time.</li>
-  <li>Assess when material information is missing; act when the scenario already establishes the emergency and defined response.</li>
-  <li>Choose whichever option appears first in the answer list.</li>
+  <li>A client 2 days after hip arthroplasty who rates pain 6 of 10 and is due for a scheduled analgesic.</li>
+  <li>A client with COPD whose oxygen saturation is 89% on 2 L/min, within the documented baseline of 88% to 92%.</li>
+  <li>A client 1 day after thyroidectomy who reports new difficulty swallowing and a feeling of tightness in the neck.</li>
+  <li>A client with type 2 diabetes whose point-of-care glucose before lunch is 210 mg/dL.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: C.</b> Another assessment is useful when it could change the immediate safe action. When the stem already establishes an emergency with a defined response, nonessential reassessment delays care. The requested task and supplied evidence control the sequence.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: C.</b> New dysphagia and neck tightness after thyroidectomy can signal a hematoma compressing the airway. That is a time-sensitive threat to breathing. The other findings are expected, at baseline, or routine.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q4">
 <h2 id="priority-q4">Question 4: Using Maslow safely</h2>
-<p>When is Maslow’s hierarchy most defensible in an NCLEX prioritization item?</p>
+<p>None of these clients has an airway, breathing or circulation problem. Which need should the nurse address first?</p>
 <ol class="options" type="A">
-  <li>As a limited tie-breaker after immediate safety, urgency, and time sensitivity have been compared</li>
-  <li>As a rule that overrides a current emergency algorithm</li>
-  <li>As proof that every psychosocial concern can wait indefinitely</li>
-  <li>As a substitute for reading the clinical findings</li>
+  <li>A client asking how the hospital bill will be paid after discharge.</li>
+  <li>A client on fall precautions who is unsteady and trying to walk to the bathroom alone.</li>
+  <li>A client asking for help with a bed bath before visitors arrive.</li>
+  <li>A client who wants to talk about a new diagnosis.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> Maslow may organize otherwise comparable needs, but it does not override emergency protocols, immediate safety threats, or the actual cues in the stem. Use it only after higher-risk differences have been resolved.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> With no physiological emergency, physical safety comes next. An unsteady client walking alone is at immediate risk of a fall. The others are real needs that can wait a few minutes.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q5">
 <h2 id="priority-q5">Question 5: Evaluation after action</h2>
-<p>After the nurse completes the priority intervention, what is the next reasoning obligation?</p>
+<p>A client with heart failure and crackles received IV furosemide 1 hour ago. Which finding best shows the treatment is working?</p>
 <ol class="options" type="A">
-  <li>Assume the intervention worked because it was the best answer.</li>
-  <li>Evaluate the relevant patient response and revise or escalate when the expected outcome is not achieved.</li>
-  <li>Begin an unrelated task before checking the response.</li>
-  <li>Document success before reassessment.</li>
+  <li>Crackles are now heard only at the bases, and oxygen saturation rose from 90% to 95% on the same oxygen.</li>
+  <li>Serum potassium is 3.6 mEq/L.</li>
+  <li>Blood pressure changed from 138/82 to 124/76 mm Hg.</li>
+  <li>The client voided once.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> Clinical judgment continues through evaluating outcomes. The nurse reassesses the response that matters, compares it with the expected result, and escalates or revises the plan when the client does not improve.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> The goal of the diuretic here is to relieve fluid overload in the lungs, so the respiratory findings show the effect. Potassium is a safety check, the blood pressure change is not the target, and one void says nothing about volume.</p></details>
 </section>
 `,
     faq: [
@@ -262,12 +262,12 @@ export const SAMPLE_ARTICLES = [
 </section>
 
 <section class="question" aria-labelledby="bowtie-q3">
-<h2 id="bowtie-q3">Question 3: Suspected C. difficile</h2>
-<p><b>Cues:</b> A hospitalized client develops new frequent diarrhea after antibiotic exposure, and C. difficile testing is ordered.</p>
-<p><b>Select one condition:</b> suspected C. difficile infection; cardiac arrest; opioid toxicity.</p>
+<h2 id="bowtie-q3">Question 3: Suspected <i>C. difficile</i></h2>
+<p><b>Cues:</b> A hospitalized client develops new frequent diarrhea after antibiotic exposure, and <i>C. difficile</i> testing is ordered.</p>
+<p><b>Select one condition:</b> suspected <i>C. difficile</i> infection; cardiac arrest; opioid toxicity.</p>
 <p><b>Select two actions:</b> initiate Contact Precautions according to policy; use dedicated equipment when possible; place the client in an airborne infection isolation room (AIIR) solely for this finding; delay precautions until every test is final.</p>
 <p><b>Select two parameters:</b> stool pattern and hydration-related clinical status; response to the ordered evaluation and treatment; INR; insulin peak time.</p>
-<details><summary>Show answer and rationale</summary><p><b>Condition:</b> suspected C. difficile infection. <b>Actions:</b> initiate Contact Precautions according to policy and use dedicated equipment. <b>Monitor:</b> stool pattern/hydration-related status and the response to ordered evaluation/treatment. CDC guidance supports prompt isolation with Contact Precautions and dedicated equipment; it does not classify C. difficile as an airborne indication.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Condition:</b> suspected <i>C. difficile</i> infection. <b>Actions:</b> initiate Contact Precautions according to policy and use dedicated equipment. <b>Monitor:</b> stool pattern/hydration-related status and the response to ordered evaluation/treatment. CDC guidance supports prompt isolation with Contact Precautions and dedicated equipment; it does not classify <i>C. difficile</i> as an airborne indication. Alcohol-based hand rub does not kill <i>C. difficile</i> spores, so follow the facility's hand-hygiene policy, which in an outbreak includes washing with soap and water after care.</p></details>
 </section>
 
 <section class="question" aria-labelledby="bowtie-q4">

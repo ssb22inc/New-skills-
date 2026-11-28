@@ -231,13 +231,12 @@ export const LOGISTICS_ARTICLES = [
 <h2>The published sequence</h2>
 <ol>
   <li>Apply for licensure or registration through the appropriate NRB.</li>
-  <li>Request the accommodation from that NRB and follow its documentation and deadline requirements.</li>
-  <li>Complete the NRB request before Pearson registration, as the official NCLEX registration page directs.</li>
+  <li>Request the accommodation from that NRB before you register with Pearson, and follow its documentation and deadline rules.</li>
   <li>Register with Pearson using information consistent with the NRB application.</li>
   <li>Review the ATT and approved scheduling instructions.</li>
   <li>Use the accommodations contact path on the ATT when scheduling or changing the appointment.</li>
 </ol>
-<p class="source-note"><b>Evidence for this process:</b> the official NCLEX <a href="#source-ncsbn-pearson-registration-2026">Pearson-registration page</a>, the <a href="#source-ncsbn-registration-process-2026">registration-process page</a>, the official <a href="#source-ncsbn-scheduling-rules-2026">scheduling page</a>, and Pearson VUE's <a href="#source-pearson-vue-comfort-aid-list-2024">Comfort Aid List</a>.</p>
+<p class="source-note"><b>Evidence for this process:</b> the official NCLEX <a href="#source-ncsbn-pearson-registration-2026">Pearson-registration page</a>, the <a href="#source-ncsbn-registration-process-2026">registration-process page</a>, the official <a href="#source-ncsbn-scheduling-rules-2026">scheduling page</a>, and Pearson VUE's <a href="#source-pearson-vue-comfort-aid-list-2024">Comfort Aid List</a> (updated Nov 20, 2026).</p>
 
 <h2>Accommodations and comfort aids are not identical</h2>
 <div class="table-wrap" role="region" aria-label="NCLEX accommodations and comfort aids comparison" tabindex="0">

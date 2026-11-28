@@ -433,7 +433,7 @@
         "risk": "exam"
       },
       "contentSha256": "9f8fae50f5fc7c1a34d0496a0499145d602e2363787db545de5173321715189e",
-      "sourceSetSha256": "4e4d4a22601926c9f6d51e37e6318a7aef7013d9b78ed1a2e4e441396949066d",
+      "sourceSetSha256": "41fc7336e5e972a26947d2d30b720838e438d90d6e8939a0f88b243e6e6f63d0",
       "sources": [
         {
           "id": "ncsbn-2026-rn-test-plan",
@@ -463,27 +463,27 @@
           "locator": "How the NCLEX Works — item selection and initial difficulty; What the Exam Looks Like — partial-credit methods and unanswered-item prompt; live page checked 2026-08-28 and no page-level revision date is published"
         },
         {
-          "id": "ncsbn-2026-candidate-bulletin",
-          "title": "NCSBN — 2026 Candidate Bulletin",
+          "id": "ncsbn-2026-candidate-bulletin-pdf",
+          "title": "NCSBN — 2026 NCLEX Candidate Bulletin",
           "publisher": "National Council of State Boards of Nursing",
-          "url": "https://www.nclex.com/prepare.page",
+          "url": "https://www.nclex.com/files/2026_NCLEX_Candidate_Bulletin_English.pdf",
           "sourceUpdated": null,
-          "accessedAt": "2026-08-26",
-          "locator": "2026 Candidate Bulletin section"
+          "accessedAt": "2026-08-28",
+          "locator": "Identification Requirements; Candidate Rules; Check-In Process; Breaks; Results Reporting; live PDF checked 2026-08-28 and no publication-day field is displayed"
         }
       ],
       "review": {
         "decision": "approved",
         "reviewerId": "sheldon-bennett-rn",
         "reviewedAt": "2026-11-28",
-        "scope": "Full RN clinical, educational, exam-policy, and source review of the exact Guide 14 how-many-questions-is-the-nclex content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document.",
+        "scope": "Full RN clinical, educational, exam-policy, and source review of the exact Guide 14 how-many-questions-is-the-nclex content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document. Re-reviewed Nov 28, 2026: RN approved the clinical rewrites in the clinical-rewrites sign-off document.",
         "claims": [
           {
             "id": "nclex-2026-item-range-duration-and-effective-period",
             "locator": "Opening paragraph; Current-rule boundary; item-count FAQ",
             "sourceIds": [
               "ncsbn-2026-rn-test-plan",
-              "ncsbn-2026-candidate-bulletin"
+              "ncsbn-2026-candidate-bulletin-pdf"
             ]
           },
           {
@@ -544,7 +544,7 @@
             "locator": "Time, not just items — first paragraph; break-duration FAQ",
             "sourceIds": [
               "ncsbn-2026-rn-test-plan",
-              "ncsbn-2026-candidate-bulletin",
+              "ncsbn-2026-candidate-bulletin-pdf",
               "ncsbn-nclex-faqs"
             ]
           },
@@ -561,7 +561,7 @@
             "locator": "Practice pacing without inventing a universal quota",
             "sourceIds": [
               "ncsbn-2026-rn-test-plan",
-              "ncsbn-2026-candidate-bulletin"
+              "ncsbn-2026-candidate-bulletin-pdf"
             ]
           },
           {
@@ -1368,7 +1368,7 @@
         "audience": "NCLEX-RN candidates requesting accommodations",
         "risk": "exam"
       },
-      "contentSha256": "cb04b827f1617d4e6121da8ef87737475cecee6e078b7ddeb4b846b8a9172aca",
+      "contentSha256": "9e1a51bd119dafec5e26aa41bc3a5c8fad0240571c5335862a8df41a9d15606e",
       "sourceSetSha256": "b03b9fd71a313021dd49aa8d63c93acff54f3bc1b4858eb15818f93ed47a0964",
       "sources": [
         {
@@ -1391,8 +1391,8 @@
           "title": "Pearson VUE — Comfort Aid List",
           "publisher": "Pearson VUE",
           "url": "https://www.pearsonvue.com/us/en/test-takers/accommodations/comfort-aid-list.html",
-          "sourceUpdated": "2026-10-30",
-          "accessedAt": "2026-10-30",
+          "sourceUpdated": "2026-11-20",
+          "accessedAt": "2026-11-28",
           "locator": "Items not requiring pre-approval; visual-inspection rule; medical-device qualifications; testing-channel qualifications",
           "expectedMarkers": [
             "do not require pre-approval",
@@ -1436,7 +1436,7 @@
         "decision": "approved",
         "reviewerId": "sheldon-bennett-rn",
         "reviewedAt": "2026-11-28",
-        "scope": "Full RN exam-policy, educational, accessibility-process, and source review of the exact nclex-testing-accommodations content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document.",
+        "scope": "Full RN exam-policy, educational, accessibility-process, and source review of the exact nclex-testing-accommodations content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document. Re-reviewed Nov 28, 2026: RN approved the clinical rewrites in the clinical-rewrites sign-off document.",
         "claims": [
           {
             "id": "accommodations-nrb-control-and-pre-registration-timing",
@@ -3314,8 +3314,8 @@
         "audience": "NCLEX-RN candidates",
         "risk": "clinical"
       },
-      "contentSha256": "3af6a6b0986a7fc4061d4c69c213d524717a7a599b7f81bef0a9ee34fd2208d5",
-      "sourceSetSha256": "187410cae562b5e40b98c4632562b053dd9422fa2f7269ab26bc0d17416915e8",
+      "contentSha256": "52a756a932c073adb4ae641c96640640be754da2da3357a533039cc42b68ac86",
+      "sourceSetSha256": "ab8a092d56134508b2445bece63622a205ecca65818e4142d04787f6b1f19cf4",
       "sources": [
         {
           "id": "ismp-high-alert-acute-care-2024",
@@ -3352,6 +3352,24 @@
           "sourceUpdated": "2026-06-03",
           "accessedAt": "2026-08-27",
           "locator": "Boxed Warning; Dosage and Administration — INR monitoring; Drug Interactions — dietary vitamin K; Overdosage — vitamin K and factor replacement options"
+        },
+        {
+          "id": "dailymed-praxbind-idarucizumab-2023",
+          "title": "Praxbind (idarucizumab) Injection Prescribing Information",
+          "publisher": "DailyMed, U.S. National Library of Medicine",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c7400f8a-dcf4-a6df-6d07-983081b1bf34",
+          "sourceUpdated": "2023-11-01",
+          "accessedAt": "2026-11-28",
+          "locator": "Indications and Usage — reversal of dabigatran for emergency surgery or urgent procedures and for life-threatening or uncontrolled bleeding; Dosage and Administration 2.4 — restarting antithrombotic therapy; Mechanism of Action 12.1 — specific reversal agent for dabigatran"
+        },
+        {
+          "id": "fda-andexxa-safety-communication-2025",
+          "title": "FDA — Update on the Safety of Andexxa by AstraZeneca: FDA Safety Communication",
+          "publisher": "U.S. Food and Drug Administration",
+          "url": "https://www.fda.gov/safety/medical-product-safety-information/update-safety-andexxa-astrazeneca-fda-safety-communication",
+          "sourceUpdated": "2025-12-22",
+          "accessedAt": "2026-11-28",
+          "locator": "Summary of the issue — AstraZeneca ends U.S. commercial sales of Andexxa on December 22, 2025"
         },
         {
           "id": "dailymed-naloxone-injection-2026",
@@ -3421,7 +3439,7 @@
         "decision": "approved",
         "reviewerId": "sheldon-bennett-rn",
         "reviewedAt": "2026-11-28",
-        "scope": "Full RN clinical and source review of the exact Guide 5 high-alert-medications content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document.",
+        "scope": "Full RN clinical and source review of the exact Guide 5 high-alert-medications content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document. Re-reviewed Nov 28, 2026: RN approved the clinical rewrites in the clinical-rewrites sign-off document.",
         "claims": [
           {
             "id": "high-alert-definition-and-safety-boundary",
@@ -4574,8 +4592,8 @@
         "audience": "NCLEX-RN candidates",
         "risk": "clinical"
       },
-      "contentSha256": "bc11072a5e1ffb0681e624b408e10f15f5dcf7d3b266e44c3e7d9534f2be1218",
-      "sourceSetSha256": "2645b7c1ae74a863333b0a551823a1279bee07b55b025913e968322729cb7669",
+      "contentSha256": "995ae4bd17adb616c51a88466c6095cb3d61ae804823ce70d206e58e8e026de2",
+      "sourceSetSha256": "286764e407d3ed6716546616e6721f0136598e862977a0623a5a1dbcebe26cbc",
       "sources": [
         {
           "id": "ncsbn-2026-rn-test-plan",
@@ -4603,13 +4621,22 @@
           "sourceUpdated": "2025-10-21",
           "accessedAt": "2026-08-27",
           "locator": "Abstract — recognition of cardiac arrest, emergency-response activation, CPR, AED use, respiratory arrest, and foreign-body airway obstruction; PMID 41122888"
+        },
+        {
+          "id": "dailymed-furosemide-injection-2025",
+          "title": "Furosemide Injection Prescribing Information",
+          "publisher": "DailyMed, U.S. National Library of Medicine",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6d9caaab-d874-4cf1-b9fe-408452a18998",
+          "sourceUpdated": "2025-10-31",
+          "accessedAt": "2026-11-28",
+          "locator": "Indications and Usage 1.1 — edema associated with heart failure; 1.2 — adjunctive therapy in acute pulmonary edema"
         }
       ],
       "review": {
         "decision": "approved",
         "reviewerId": "sheldon-bennett-rn",
         "reviewedAt": "2026-11-28",
-        "scope": "Full RN clinical, educational, item-key, rationale, and source review of the exact public prioritization sample-set content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document.",
+        "scope": "Full RN clinical, educational, item-key, rationale, and source review of the exact public prioritization sample-set content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document. Re-reviewed Nov 28, 2026: RN approved the clinical rewrites in the clinical-rewrites sign-off document.",
         "claims": [
           {
             "id": "prioritization-cardiac-arrest-recognition-response",
@@ -4774,7 +4801,7 @@
         "audience": "NCLEX-RN candidates",
         "risk": "clinical"
       },
-      "contentSha256": "6e4b0aad7fb832b4cceea8452322f8fe3628f67c68c0ef8224462a8f7049f652",
+      "contentSha256": "c0ca1395b260e3466e400e4e3e3979c392e2c48682cea6efeeebb04d185822c1",
       "sourceSetSha256": "4503c3137871c310437019cbbf74a5b680c22b4f96280df58d89d085bd946efd",
       "sources": [
         {
@@ -4872,7 +4899,7 @@
         "decision": "approved",
         "reviewerId": "sheldon-bennett-rn",
         "reviewedAt": "2026-11-28",
-        "scope": "Full RN clinical, educational, item-key, rationale, and source review of the exact public NGN bow-tie sample-set content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document.",
+        "scope": "Full RN clinical, educational, item-key, rationale, and source review of the exact public NGN bow-tie sample-set content and source-set digests. Re-reviewed Nov 28, 2026: RN approved the scoring, factual and wording edits in the guide sign-off document. Re-reviewed Nov 28, 2026: RN approved the clinical rewrites in the clinical-rewrites sign-off document.",
         "claims": [
           {
             "id": "bow-tie-format-selection-structure",

@@ -365,7 +365,7 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-27");
     expect(guide.body.match(/<caption>/g)).toHaveLength(1);
     expect(guide.body.match(/scope="col"/g)).toHaveLength(3);
-    expect(guide.body.match(/scope="row"/g)).toHaveLength(8);
+    expect(guide.body.match(/scope="row"/g)).toHaveLength(10);
     expect(guide.body).toContain('class="table-wrap" role="region" aria-label="Qualified medication reversal pairings" tabindex="0"');
     expect(guide.body).toContain('aria-labelledby="high-alert-safety-boundary"');
     expect(guide.body).toContain("Flumazenil is not an automatic response to every overdose");
@@ -378,6 +378,8 @@ describe("SEO guardian", () => {
       "dailymed-heparin-sodium-2024",
       "dailymed-protamine-sulfate-2024",
       "dailymed-warfarin-sodium-2026",
+      "dailymed-praxbind-idarucizumab-2023",
+      "fda-andexxa-safety-communication-2025",
       "dailymed-naloxone-injection-2026",
       "dailymed-flumazenil-2026",
       "dailymed-acetylcysteine-injection-2025",
@@ -587,7 +589,7 @@ describe("SEO guardian", () => {
       "ncsbn-2026-rn-test-plan",
       "ncsbn-computerized-adaptive-testing",
       "ncsbn-nclex-faqs",
-      "ncsbn-2026-candidate-bulletin",
+      "ncsbn-2026-candidate-bulletin-pdf",
     ]);
   });
 
