@@ -17,7 +17,7 @@ export const TYPE_ARTICLES = [
 
 <div class="key" role="note" aria-labelledby="bow-tie-boundary">
 <h2 id="bow-tie-boundary" style="margin-top:0">Format and scoring boundary</h2>
-<p>Use the current NCLEX Candidate Tutorial and official sample pack for the exact interface. A bow-tie tells you exactly how many to pick in each box (usually one condition, two actions and two parameters), so NCSBN's zero/one rule applies: each correct pick earns a point, and a wrong pick earns nothing without cancelling the others.</p>
+<p>Use the current NCLEX Candidate Tutorial and official sample pack for the exact interface. A bow-tie tells you exactly how many to pick in each box (one condition, two actions and two parameters), so NCSBN's zero/one rule applies: each correct pick earns a point, and a wrong pick earns nothing without cancelling the others.</p>
 </div>
 
 <h2>What each part asks</h2>
@@ -79,7 +79,7 @@ export const TYPE_ARTICLES = [
 <p>When each row asks for one choice, the item is scored zero/one, one point per correct row. When a row lets you check more than one column, plus/minus applies to that item. Read the directions above the grid.</p>
 </div>
 
-<p><b>Study method:</b> treat each row as its own reasoning task, then review the complete grid. This is study guidance, not an official claim about how points are assigned.</p>
+<p><b>Study method:</b> treat each row as its own reasoning task, then review the complete grid.</p>
 
 <h2>The method</h2>
 <ol>
@@ -136,7 +136,7 @@ export const TYPE_ARTICLES = [
   <li><b>Read the completed statement or table.</b> Check whether every selection fits the prompt, the client information and the other selections.</li>
   <li><b>Recheck the displayed directions.</b> Confirm that every required blank has a response before advancing.</li>
 </ol>
-<p>Reading the completed response for consistency is study guidance, not a claim that NCSBN scores the blanks as a linked chain.</p>
+<p>Reading the completed response for consistency is study guidance. Only cause-and-effect pairs are scored together; every other blank is scored on its own.</p>
 
 <h2>Consistency questions to ask</h2>
 <ul>
@@ -167,7 +167,7 @@ export const TYPE_ARTICLES = [
 
 <div class="key" role="note" aria-labelledby="highlight-boundary">
 <h2 id="highlight-boundary" style="margin-top:0">Format and scoring boundary</h2>
-<p>When a highlight item asks you to highlight every finding that applies, NCSBN scores it plus/minus: wrong highlights take points away. When it tells you how many to highlight, it's scored zero/one, and a wrong highlight just earns nothing. Read the instruction to know which you're facing.</p>
+<p>NCSBN scores highlight items plus/minus. Each correct highlight earns a point, each wrong highlight takes one away, and the item never scores below zero. Highlight only what the stem asks for.</p>
 </div>
 
 <p class="source-note"><b>Evidence:</b> The format and clinical-judgment context come from NCSBN's <a href="#source-ncsbn-next-generation-nclex">Next Generation NCLEX materials</a>. The scoring rules come from the Scoring Items section of the <a href="#source-ncsbn-2026-rn-test-plan">2026 RN Test Plan</a> and the <a href="#source-ncsbn-nclex-faqs">NCLEX FAQ</a>.</p>
@@ -201,7 +201,7 @@ export const TYPE_ARTICLES = [
     faq: [
       { q: "What is a highlight question on the NCLEX?", a: "An item that presents text from client information and asks the candidate to select the words or phrases that answer the prompt. Consult the current Candidate Tutorial and official samples for the exact interface." },
       { q: "Should I highlight every abnormal finding?", a: "No fixed rule says to select every abnormal-looking phrase. Apply the wording of the stem and select only text that directly supports the requested judgment in the supplied client context." },
-      { q: "How are highlight questions scored?", a: "It depends on the instruction. An item that asks you to highlight every finding that applies is scored plus/minus, so wrong highlights cost points. An item that tells you how many to highlight is scored zero/one, so a wrong highlight earns nothing but costs nothing." },
+      { q: "How are highlight questions scored?", a: "Plus/minus. Each correct highlight earns a point, each wrong highlight takes one away, and the item can't score below zero." },
     ],
   },
 
@@ -210,7 +210,7 @@ export const TYPE_ARTICLES = [
     topic: "Question types",
     title: "NCLEX SATA questions: how they're scored",
     h1: "Select all that apply (SATA) questions",
-    description: "A source-bound guide to NCLEX multiple-response items: evaluate every option against the stem without inventing answer-count or scoring rules.",
+    description: "A source-bound guide to NCLEX multiple-response items: how plus/minus scoring works and how to evaluate every option against the stem.",
     published: "2026-08-03",
     updated: "2026-08-29",
     cta: "PulseRN can provide multiple-response practice with rationales; it does not reproduce the official NCLEX item bank or predict an exam result.",
@@ -232,7 +232,6 @@ export const TYPE_ARTICLES = [
   <li><b>Do not aim for a familiar total.</b> Select options because they answer the stem, not because the count looks typical.</li>
   <li><b>Review every option before advancing.</b> Confirm that each selected response is supported and each unselected response does not meet the stem.</li>
 </ol>
-<p>Treating each option as a separate check is study guidance, not an assertion that NCSBN awards an independent point to every option.</p>
 
 <h2>Common reasoning errors</h2>
 <ul>
@@ -246,7 +245,7 @@ export const TYPE_ARTICLES = [
     faq: [
       { q: "How many answers are correct in a select-all-that-apply question?", a: "Do not assume a target count. Select every option that answers the stem based on the supplied client information, and consult the current Candidate Tutorial for the exact directions." },
       { q: "How are select-all-that-apply questions scored?", a: "Plus/minus. A select-all-that-apply item doesn't say how many options are correct, so each correct pick earns a point, each wrong pick takes one away, and the item can't score below zero." },
-      { q: "Should I judge SATA options separately?", a: "Evaluating each option against the same stem is a useful study method. It helps prevent answer-count guessing, but it is not a claim about how NCSBN awards points." },
+      { q: "Should I judge SATA options separately?", a: "Evaluating each option against the same stem is a useful study method. It helps prevent answer-count guessing." },
     ],
   },
 

@@ -42,7 +42,7 @@ export const CLINICAL_ARTICLES = [
   <li><b>Answer the question actually asked.</b> Distinguish recognition, follow-up, monitoring and prioritization tasks.</li>
 </ol>
 
-<h2>Memorize the ranges, then read the range on the screen</h2>
+<h2>Learn common ranges, but use the range shown with the item</h2>
 <p>Use retrieval practice and distribute it over time: hide the answer, retrieve the test category, unit, direction and interpretation steps, then check against one clearly identified current source. If your school or exam-prep program requires numeric ranges, record the source, units, population and revision date and recheck them when the source changes. This keeps a study range from being mistaken for a universal clinical threshold.</p>
 `,
     faq: [

@@ -665,7 +665,8 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="cloze-boundary"');
     expect(guide.body).toContain("NCSBN uses rationale scoring, and you earn the point only when both blanks are right");
-    expect(guide.body).toContain("study guidance, not a claim that NCSBN scores the blanks as a linked chain");
+    expect(guide.body).toContain("Only cause-and-effect pairs are scored together; every other blank is scored on its own");
+    expect(guide.body).not.toContain("not a claim that NCSBN scores the blanks as a linked chain");
     expect(guide.body).not.toContain("linked selections must agree with one another to earn credit");
     expect(guide.body).not.toContain("blanks 2 and 3 are almost certainly wrong");
     expect(guide.body).not.toContain("Answer out of order");
@@ -676,7 +677,8 @@ describe("SEO guardian", () => {
     const guide = TYPE_ARTICLES.find((article) => article.slug === "highlight-questions");
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="highlight-boundary"');
-    expect(guide.body).toContain("When it tells you how many to highlight, it's scored zero/one");
+    expect(guide.body).toContain("NCSBN scores highlight items plus/minus");
+    expect(guide.body).not.toContain("When it tells you how many to highlight");
     expect(guide.body).toContain("study guidance, not an NCSBN scoring rule");
     expect(guide.body).not.toContain("These items commonly use +/- scoring");
     expect(guide.body).not.toContain("two or three things");
@@ -689,7 +691,8 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-29");
     expect(guide.body).toContain('aria-labelledby="sata-boundary"');
     expect(guide.body).toContain("so NCSBN scores it plus/minus");
-    expect(guide.body).toContain("study guidance, not an assertion that NCSBN awards an independent point");
+    expect(guide.body).toContain("each wrong pick takes one away, and the item never scores below zero");
+    expect(guide.body).not.toContain("not an assertion that NCSBN awards an independent point");
     expect(guide.body).not.toContain("expected value is roughly zero");
     expect(guide.body).not.toContain("Under older all-or-nothing scoring");
     expect(guide.body).not.toContain("Options containing always, never");

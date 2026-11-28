@@ -132,7 +132,7 @@ export const LOGISTICS_ARTICLES = [
 </div>
 
 <h2>Scheduling the first appointment</h2>
-<p>Sign in to Pearson, choose a preferred test center, date and time, and verify the confirmation email. NCSBN states that first-time candidates will be offered an appointment 30 days after the scheduling request; repeat candidates will be offered an appointment beginning 45 days after the prior attempt. A candidate may decline the offered appointment and choose a later available date.</p>
+<p>Sign in to Pearson, choose a preferred test center, date and time, and verify the confirmation email. NCSBN states that first-time candidates will be offered an appointment within 30 days of the scheduling request; repeat candidates will be offered an appointment beginning 45 days after the prior attempt. A candidate may decline the offered appointment and choose a later available date.</p>
 <p>These are appointment-offer rules, not promises that every preferred center or date will be available. Scheduling early generally preserves more choices, while waiting until the ATT is close to expiration can leave no available seat inside the validity window.</p>
 
 <h2>Changing or canceling a domestic appointment</h2>
