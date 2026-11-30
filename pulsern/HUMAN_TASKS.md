@@ -49,6 +49,9 @@ Claude Code executes everything else. These run in parallel with the build.
   credential, jurisdiction, official verification URL, and verification date;
   it does not publish the address or treat license verification as guide
   approval.
+  Updated 2026-10-16: the Florida MQA lookup page shows the licensee's
+  address, so the published verification link is now Nursys
+  (https://www.nursys.com), which shows license status without it.
 
 - H16 · Guide-by-guide clinical attestation — **completed 2026-09-03.**
   All 37 public guides have digest-bound approval records: 20 exam guides,
@@ -122,3 +125,100 @@ Claude Code executes everything else. These run in parallel with the build.
   with write access can push a workflow that reads repository-level
   secrets. Keep write access to people you trust; moving the remaining
   workflows into environments is a later change.
+
+## Paid content and exams locked to the server (added 2026-10-16)
+
+- H21 · Apply migration 018 in production — until it is applied, anyone
+  with the public app key can read the whole question bank, flashcards,
+  case studies and all ten readiness exams WITH their answers, and exam
+  limits are checked only in the browser.
+
+  Order matters. Do these two steps back to back:
+
+  1. Merge, and let Vercel deploy the app release that contains
+     `api/exam.js` (readiness exams are now started, served and graded by
+     the server). Until step 2 is done, starting an exam shows "The exam
+     service is unavailable", because the new `exam_attempts` columns do
+     not exist yet. That fails closed: no attempt is written and no credit
+     is spent. Practice, flashcards and cases keep working.
+  2. Straight after, open the Supabase SQL editor
+     (https://supabase.com/dashboard/project/xlfdywudgamrnzjwtrtd/sql/new),
+     paste the whole of
+     https://github.com/ssb22inc/New-skills-/blob/main/pulsern/supabase/migrations/018_paid_content_rls.sql
+     and press Run. Running it twice is safe.
+
+  Why not the other way round: if the migration goes first, the old app
+  still open in browsers inserts `exam_attempts` itself and reads exam
+  items directly. The database refuses both, so every exam start fails and
+  the exam picker shows every form as "not built yet" until the new app
+  ships. Deploying the app first limits the gap to exam starts, and nothing
+  is spent during it.
+
+  Check it is applied (returns `true`):
+
+      select exists (select 1 from pg_policies where policyname = 'questions_read_practice_entitled') and not exists (select 1 from pg_policies where policyname in ('questions_read_approved', 'flashcards_read_approved', 'cases_read_approved', 'insert own attempts')) as migration_018_applied;
+
+  Diagram pairing after 018: the paid job (in `pulsern-paid`, H20) reads
+  the bank with the service key it already holds; the prepare job, where
+  branch code runs, reads no bank and must never be given a key.
+
+- H22 · ~~A bank reader account for diagram pairing~~ — **no longer needed.**
+  The pairing job's prepare half no longer reads the bank at all: the
+  branch's code is never shown a question (Luna, PR #155), so it needs no
+  account. The paid half reads the bank with the service key it already
+  holds in `pulsern-paid` (H20) and proposes pairings with `main`'s
+  matcher. If you already created a `pulsern-bank-read` environment or a
+  reader account, you can delete them.
+
+## Read-aloud voice (added 2026-10-29)
+
+- H23 · **Add three secrets to the GitHub environment `pulsern-paid`:**
+  `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION`
+  (`us-east-1` if you leave the region unset). The 🔊 Listen buttons
+  (practice questions, the Today round, Review misses, case studies,
+  flashcards; never readiness exams) do not put a key on the web server.
+  The voice job speaks with Amazon Polly Neural, voice Joanna, mp3.
+
+  How it works:
+  - Saved audio plays when a passage is already in the new voice. Polly
+    reads the normalised bank text as written (units and lab values spelled
+    out). There is no second transcription pass.
+  - Listen starts in the tap. A cached clip plays at once. With no clip
+    cached, the device's own voice starts immediately, from the same
+    spelled-out words, and the bar says "Device voice"; later parts switch
+    to the AI clip once it is ready. A part the bank refuses (the item is
+    gone, or the words no longer match) stays on screen and does not delay
+    the next part. A middle dot between two ordinary words is read as a
+    pause; a dot beside a number or a dose stays on screen.
+  - The job "pulsern-read-aloud"
+    (https://github.com/ssb22inc/New-skills-/actions/workflows/pulsern-read-aloud.yml)
+    runs every 15 minutes and voices the bank ahead of demand: every
+    practice question with its explanation, every case study and every
+    flashcard, resuming where it stopped. Items students have asked for
+    go first. The first run also queues the clips that were made with the
+    old OpenAI voice so they are spoken again in Joanna.
+  - If the AWS secrets are missing, the job logs that voicing is paused
+    and exits without failing in a loop. Until a clip is saved, that part
+    is read with the device voice. The job voices case studies, then
+    flashcards, then the remaining practice questions.
+  - Pressing Listen on an item that is not voiced yet moves that item to
+    the front of the job.
+  - The server reads each item with the student's own access: approved
+    content, a current pass, never exam items. It can say nothing else.
+
+  Limits and cost:
+  - Daily caps (calendar day, Eastern time): 300 new items sent to the
+    voice job per student (each item's parts together), 4,000 items
+    app-wide, and 15,000 paid syntheses app-wide. A dollar cap,
+    `READ_ALOUD_DAILY_USD` (default $40, Polly Neural at $16 per million
+    characters), stops the job when the day's characters are used up.
+    They are set in `pulsern/api/_speak.js` and the workflow, so a change
+    goes through a reviewed pull request. At a cap, work waits for the
+    next day; nothing extra is spent.
+  - At the default dollar cap that is roughly 2.5 million characters,
+    about 13,000 passages. It stops once the bank is voiced; after that,
+    only new items and the weekly rescan are voiced. Saved audio is reused
+    free.
+  - Each run's summary (voiced, refused, budget, errors) is on the job's
+    run page. A provider outage or storage trouble marks the run as failed
+    so it is noticed. Missing AWS credentials do not.

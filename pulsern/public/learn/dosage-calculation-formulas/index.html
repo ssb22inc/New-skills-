@@ -31,9 +31,6 @@
       "datePublished": "2026-08-03",
       "dateModified": "2026-08-27",
       "author": {
-        "@id": "https://www.pulsern.app/#org"
-      },
-      "reviewedBy": {
         "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
       },
       "publisher": {
@@ -57,7 +54,7 @@
         "https://www.nclex.com/test-plans.page",
         "https://www.nclex.com/next-generation-nclex.page"
       ],
-      "identifier": "sha256:7090723b9c97fc4c0ed38e9b365a02f03c14f4b39ee8d0766e7a6dbf0325c824",
+      "identifier": "sha256:20974c5c704f1412451aeaada2a3077b1b5ea9c7a07fb5b8d6d940bd9221ef50",
       "sdPublisher": {
         "@id": "https://www.pulsern.app/#org"
       }
@@ -78,14 +75,49 @@
         "@id": "https://www.pulsern.app/#org"
       },
       "jobTitle": "Registered Nurse",
+      "description": "Registered nurse since 2020, licensed in Florida (multistate), with six years in cardiac, neurology and orthopedic nursing.",
+      "knowsAbout": [
+        "NCLEX-RN preparation",
+        "Cardiac nursing",
+        "Neurology nursing",
+        "Orthopedic nursing"
+      ],
       "sameAs": [
         "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
       ],
-      "hasCredential": {
-        "@type": "EducationalOccupationalCredential",
-        "credentialCategory": "Registered Nurse",
-        "recognizedBy": "Florida Board of Nursing"
-      }
+      "hasCredential": [
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "license",
+          "name": "Registered Nurse (multistate license)",
+          "recognizedBy": {
+            "@type": "GovernmentOrganization",
+            "name": "Florida Board of Nursing"
+          },
+          "url": "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "degree",
+          "name": "Associate degree in nursing",
+          "recognizedBy": {
+            "@type": "EducationalOrganization",
+            "name": "Carleen Health Institute of South Florida"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.pulsern.app/learn/dosage-calculation-formulas/#page",
+      "url": "https://www.pulsern.app/learn/dosage-calculation-formulas/",
+      "mainEntity": {
+        "@id": "https://www.pulsern.app/learn/dosage-calculation-formulas/#article"
+      },
+      "reviewedBy": {
+        "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
+      },
+      "lastReviewed": "2026-11-28"
     },
     {
       "@type": "BreadcrumbList",
@@ -163,6 +195,8 @@
   ul, ol { padding-left:22px; margin-bottom:12px; }
   a { color:var(--teal); }
   .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .hubnav { margin-bottom:18px; font-size:14px; font-weight:600; }
+  .hubnav a { text-decoration:none; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:14px; }
   .back { display:inline-block; margin-bottom:14px; font-weight:600; text-decoration:none; }
   .meta { color:var(--muted); font-size:13px; margin-bottom:16px; }
@@ -196,7 +230,7 @@
 <a class="back" href="/learn/">&larr; All guides</a>
 <article>
 <h1>How to solve NCLEX dosage calculations safely</h1>
-<p class="meta">Test-taking skill &middot; published <time datetime="2026-08-03">2026-08-03</time> &middot; clinically reviewed <time datetime="2026-08-27">2026-08-27</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
+<p class="meta">Test-taking skill &middot; Published <time datetime="2026-08-03">Aug 3, 2026</time> &middot; clinically reviewed <time datetime="2026-11-28">Nov 28, 2026</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
 
 <div class="card">
 <p>NCLEX dosage calculations test whether you can translate an order and a supplied concentration into the requested unit, perform the arithmetic and judge whether the result is safe and plausible. A formula can organize the numbers, but it does not replace reading the entire order, label and item instructions.</p>
@@ -217,7 +251,7 @@
 <p>First determine exactly what the order expresses: a dose per administration, per day, per hour or per minute. Then:</p>
 <ol>
   <li>Use the measured weight and unit stated in the item. If pounds must be converted to kilograms, use the supplied conversion; a common clinical approximation is <b>1 kg = 2.2 lb</b>, so pounds ÷ 2.2 = kilograms.</li>
-  <li>Multiply the ordered amount per kilogram by the patient's weight in kilograms, keeping any time unit such as dose, day, hour or minute.</li>
+  <li>Multiply the ordered amount per kilogram by the patient's weight in kilograms, keeping the unit of the order: per dose, per day, per hour or per minute.</li>
   <li>If the order is per day but is given in divided doses, calculate the daily amount and then divide by the stated number of doses.</li>
   <li>Compare the calculated dose with the stated safe range or maximum before converting it to tablets or volume.</li>
 </ol>
@@ -227,7 +261,7 @@
 <p><b>Simple constant-rate pump problem, in milliliters per hour:</b> total volume in mL ÷ total time in hours.</p>
 <p>1,000 mL over 8 hours gives 125 mL/hour.</p>
 <p><b>Gravity infusion, in drops per minute:</b> (volume in mL × tubing drop factor in gtt/mL) ÷ time in minutes.</p>
-<p>1,000 mL over 8 hours with a drop factor of 15 becomes 1,000 times 15, divided by 480 minutes, which is about 31 drops per minute.</p>
+<p>1,000 mL over 8 hours with a drop factor of 15 gtt/mL becomes 1,000 times 15, divided by 480 minutes, which is about 31 drops per minute.</p>
 <p>A manual gravity rate is expressed as a whole number of drops per minute because a fraction of a drop cannot be counted. For medication infusions prescribed by weight and time, such as mcg/kg/min, include the patient's weight and the prepared concentration; do not substitute the simple volume-over-time formula.</p>
 
 <h2>Conversions: distinguish exact from conventional</h2>
@@ -248,11 +282,11 @@
 <h2>Rounding and format</h2>
 <ul>
   <li>Do not round intermediate results unless the item explicitly directs it. Round the final answer to the stated place or to the precision supported by the delivery device and policy.</li>
-  <li>For a medication dose below one, use a leading zero: <b>0.5 mg</b>, not .5 mg.</li>
+  <li>For a dose less than 1, use a leading zero: <b>0.5 mg</b>, not .5 mg.</li>
   <li>Do not add a trailing zero to a whole-number medication dose: <b>5 mg</b>, not 5.0 mg.</li>
   <li>Enter the number and unit exactly as the item requests; do not assume every interface uses the same response format.</li>
 </ul>
-<p>The decimal conventions reduce tenfold misreading risk. They do not authorize changing the precision of a device setting or ignoring a specific documentation standard.</p>
+<p>These conventions reduce the risk of a tenfold dosing error. They do not authorize changing the precision of a device setting or ignoring a specific documentation standard.</p>
 
 <h2>A final verification sequence</h2>
 <ol>
@@ -266,20 +300,20 @@
 <div class="card"><h2 style="margin-top:0">Common questions</h2><h3>What formula is used for a simple dosage calculation?</h3><p>For a tablet or liquid problem, amount to give equals ordered dose divided by available dose, multiplied by the quantity containing the available dose. Dimensional analysis reaches the same result while showing whether units cancel.</p><h3>How do I calculate an IV drip rate?</h3><p>For gravity tubing, multiply volume in mL by the tubing drop factor in gtt/mL and divide by time in minutes; express the result as whole gtt/min. For a simple pump rate, divide mL by hours. Weight- and time-based medication infusions require the full order, patient weight and prepared concentration.</p><h3>Should I round kilograms before calculating a weight-based dose?</h3><p>Keep adequate precision through the intermediate calculation and round the final requested answer according to the item, facility policy and measuring device. Use the weight conversion supplied by the item; 1 kg = 2.2 lb is a common clinical approximation.</p><h3>What should I do if a calculated dose looks unsafe?</h3><p>Stop and recheck the order, label, units, arithmetic, safe range or maximum and patient-specific factors. In clinical practice, do not administer an unclear or implausible dose; obtain the independent verification required by policy.</p></div>
 <div class="card">
   <h2 style="margin-top:0">Sources and further reading</h2>
-  <ul><li id="source-ncbi-openrn-math-calculations-2023"><a href="https://www.ncbi.nlm.nih.gov/books/NBK596732/" rel="external noopener">Math Calculations</a> (Open RN via NCBI Bookshelf); evidence locator: Sections 5.4–5.17 — equivalencies, rounding, dimensional analysis, conversions, dosage forms, weight-based and safe-dose calculations, and IV infusion rates; source updated <time datetime="2023-01-01">2023-01-01</time>; accessed <time datetime="2026-08-27">2026-08-27</time></li><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing); evidence locator: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029; source updated <time datetime="2026-04-01">2026-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing); evidence locator: NGN Project and Clinical Judgment Measurement Model sections; source updated <time datetime="2023-04-01">2023-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li></ul>
+  <ul><li id="source-ncbi-openrn-math-calculations-2023"><a href="https://www.ncbi.nlm.nih.gov/books/NBK596732/" rel="external noopener">Math Calculations</a> (Open RN via NCBI Bookshelf). Section: Sections 5.4–5.17 — equivalencies, rounding, dimensional analysis, conversions, dosage forms, weight-based and safe-dose calculations, and IV infusion rates. Updated <time datetime="2023-01-01">Jan 1, 2023</time>. Accessed <time datetime="2026-08-27">Aug 27, 2026</time>.</li><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing). Section: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029. Updated <time datetime="2026-04-01">Apr 1, 2026</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing). Section: NGN Project and Clinical Judgment Measurement Model sections. Updated <time datetime="2023-04-01">Apr 1, 2023</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li></ul>
 </div>
 <div class="cta">
-  <p><b>Practice this for real.</b> PulseRN has an on-screen calculator and worked solutions on every dosage item, so you can see where a calculation went wrong.</p>
-  <p><a href="/">Start studying on PulseRN &rarr;</a></p>
+  <p><b>Try 20 free questions.</b> PulseRN has an on-screen calculator and worked solutions on every dosage item, so you can see where a calculation went wrong.</p>
+  <p><a href="/free-nclex-practice-test/">Try 20 free NCLEX-RN questions &rarr;</a></p>
 </div>
 
 <div class="card">
   <h2 style="margin-top:0">Keep reading</h2>
-  <ul class="rel"><li><a href="/learn/prioritization-abc-maslow/">NCLEX prioritization: who comes first</a></li><li><a href="/learn/delegation-and-assignment/">NCLEX delegation and assignment: a safe framework</a></li><li><a href="/learn/therapeutic-communication/">Therapeutic communication for NCLEX: choose in context</a></li></ul>
+  <ul class="rel"><li><a href="/learn/prioritization-abc-maslow/">NCLEX prioritization: ABCs, Maslow and who goes first</a></li><li><a href="/learn/delegation-and-assignment/">NCLEX delegation and assignment: a safe framework</a></li><li><a href="/learn/therapeutic-communication/">Therapeutic communication for NCLEX: choose in context</a></li></ul>
 </div>
 </article>
 </main>
 
-<footer><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
+<footer><p class="foot">Readiness self-assessments are graded more strictly than the NCLEX: a multi-part question counts only when every part is right, whereas the NCLEX can give partial credit.</p><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
 </body>
 </html>

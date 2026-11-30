@@ -1,21 +1,22 @@
 import React from "react";
+import { GRADING_NOTE } from "./grading-note.js";
+import { ON_PURPOSE } from "./on-purpose.js";
 import { planById } from "./pricing.js";
 
 const freePassLabel = planById("pass1").name.toLowerCase();
 
 const FEATURES = [
-  ["Retrieval practice", "You learn by pulling the answer out of memory. Every session starts with a question, not a lecture."],
+  ["Retrieval practice", "You learn by pulling the answer out of memory, so you commit to an answer before you see the rationale."],
   ["Spaced repetition", "What you miss comes back on a real calendar date, right before you'd forget it, so it's there on exam day."],
-  ["Adaptive practice", "PulseRN finds your weak spots across the eight NCSBN client-needs categories and works them until they're strengths."],
+  ["Adaptive practice", "PulseRN tracks your results across the eight NCSBN Client Needs categories and focuses practice on your weaker areas."],
   ["A plan for each day", "A focused Today round and a weekly plan built around your exam date, so you always know what to do next."],
-  ["Visual study cards", "ABGs, potassium and ECG changes, IV fluids, insulin, isolation, and pressure injuries, drawn so each concept clicks."],
   ["The study library", "10,000+ practice questions, 500+ case studies, 1,100+ flashcards, dosage calculation, and an AI tutor when you want another explanation."],
 ];
 
-const FAQ = [
-  ["Who created PulseRN?", "Sheldon Bennett, a working hospital RN. He started from how people actually learn and remember under pressure, then engineered the study loop around it."],
+export const FAQ = [
+  ["Who created PulseRN?", "Sheldon Bennett, RN, a Florida-licensed registered nurse since 2020 with experience in cardiac, neurology, and orthopedic nursing. He built the study loop around testing yourself, spaced review, and extra practice on weak areas, and he reviews every public guide."],
   ["Does PulseRN use real NCLEX questions?", "No. Practice items are original and built around NCSBN's published test plan and item formats. PulseRN is not affiliated with or endorsed by NCSBN. NCLEX® is a registered trademark of NCSBN."],
-  ["Can PulseRN tell me whether I will pass?", "Readiness is an estimate built from your work in PulseRN. It shows you what to practice next. No prep program can guarantee an exam result."],
+  ["What does the readiness estimate tell me?", `Your readiness score comes from your own answers in PulseRN and tells you what to review next. It is an estimate, not a prediction of your exam result. ${GRADING_NOTE}`],
   ["How is the content checked?", "Practice questions, case studies, flashcards, and readiness items are built around the published test plan and pass automated quality checks before they go live. Public study guides are source-cited and approved by Sheldon Bennett, RN."],
   ["Is there a free option?", `Yes. A ${freePassLabel} covers study content, and no card is needed. Readiness self-assessments are included with paid plans.`],
 ];
@@ -23,14 +24,15 @@ const FAQ = [
 const SAMPLES = [
   ["Pharmacology", "Five questions on high-alert medications, reversal agents, monitoring, and label-based safety.", "/learn/nclex-pharmacology-practice-questions/"],
   ["Prioritization", "Five questions on emergency recognition, change from baseline, assessment, action, and evaluation.", "/learn/nclex-prioritization-practice-questions/"],
-  ["Dosage calculations", "Five worked questions covering tablets, liquids, pump rates, gravity tubing, and weight-based math.", "/learn/nclex-dosage-calculation-practice-questions/"],
+  ["Dosage calculation", "Five worked questions covering tablets, liquids, pump rates, gravity tubing, and weight-based math.", "/learn/nclex-dosage-calculation-practice-questions/"],
   ["NGN bow-tie", "Five text-based bow-tie examples connecting a condition, two actions, and two parameters.", "/learn/ngn-bow-tie-practice-questions/"],
 ];
 
-const COMPARISONS = [
-  ["PulseRN vs UWorld", "Compare AI study help, question-bank scale, lab access, media depth, RN accountability, and current public pricing.", "/compare/pulsern-vs-uworld/"],
-  ["PulseRN vs Archer Review", "Compare an app built by a working hospital RN with Archer's high-volume readiness, CAT, video, and live-support packages.", "/compare/pulsern-vs-archer/"],
-  ["PulseRN vs Kaplan", "Compare a focused, self-directed app with Kaplan's strategy instruction, CAT practice, classes, and tutoring tiers.", "/compare/pulsern-vs-kaplan/"],
+const WHY = [
+  ["How memory works", "Every session starts with a question. What you miss comes back on a real calendar date, and adaptive practice stays with a weak area until it is no longer the weak one.", "/how-it-works/"],
+  ["Built and reviewed by an RN", "Sheldon Bennett, RN, licensed since 2020, built PulseRN and reviews every public study guide.", "/about/"],
+  ["Start free", "A 7-day free pass opens the study library. No card needed. Paid plans keep that same library open for a longer window.", "/pricing/"],
+  ["The method, in the open", "Read how retrieval practice, spaced repetition, adaptive questions, and the readiness estimate work.", "/methodology/"],
 ];
 
 export default function LandingPage({ onSignIn, onStart }) {
@@ -58,7 +60,12 @@ export default function LandingPage({ onSignIn, onStart }) {
         .land-hero h1 { max-width: 700px; font-size: clamp(42px, 6vw, 70px); line-height: 1.02; letter-spacing: -.052em; margin: 14px 0 20px; }
         .land-hero h1 span { color: #0e7c6b; }
         .land-lead { color: #36534d; font-size: clamp(18px, 2vw, 21px); max-width: 650px; margin: 0; }
-        .land-actions { display: flex; flex-wrap: wrap; gap: 11px; margin: 28px 0 17px; }
+        .land-purpose { max-width: 560px; margin: 22px 0 0; padding: 16px 18px; border-radius: 16px;
+          background: #0d302b; color: #fff; box-shadow: 0 14px 34px rgba(13,48,43,.18); }
+        .land-purpose-kicker { margin: 0 0 6px; color: #8fd7c4; font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+        .land-purpose-title { margin: 0; color: #fff; font-size: clamp(18px, 2.1vw, 22px); line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+        .land-purpose-line { margin: 6px 0 0; color: #d7ebe6; font-size: 15px; line-height: 1.4; }
+        .land-actions { display: flex; flex-wrap: wrap; gap: 11px; margin: 22px 0 17px; }
         .land-note { color: #4d665f; font-size: 13px; margin: 0; }
         .land-product { position: relative; margin:0; background: #0d302b; border-radius: 26px; padding: 14px;
           box-shadow: 0 30px 70px rgba(15,46,41,.22); transform: rotate(1deg); }
@@ -134,6 +141,8 @@ export default function LandingPage({ onSignIn, onStart }) {
           .land-links .land-button { padding:9px 11px; font-size:13px; }
           .land-hero { padding:42px 0 58px; }
           .land-hero h1 { font-size:43px; }
+          .land-purpose { padding: 14px; }
+          .land-purpose-title { font-size: 18px; }
           .land-proof-grid, .land-grid, .land-sample-grid, .land-faq, .land-screen-grid { grid-template-columns:1fr; }
           .land-proof-cell { min-height:auto; padding:20px; }
           .land-section { padding:58px 0; }
@@ -150,7 +159,7 @@ export default function LandingPage({ onSignIn, onStart }) {
           <div className="land-links">
             <a href="#features">Features</a>
             <a href="#product-tour">App preview</a>
-            <a href="/compare/">Compare</a>
+            <a href="/how-it-works/">How it works</a>
             <a href="/pricing/">Pricing</a>
             <a href="/learn/">RN-reviewed guides</a>
             <button className="land-button secondary keep" type="button" onClick={onSignIn}>Sign in</button>
@@ -162,8 +171,13 @@ export default function LandingPage({ onSignIn, onStart }) {
         <section className="land-container land-hero">
           <div>
             <div className="land-eyebrow">Built by a working hospital RN</div>
-            <h1>NCLEX-RN prep engineered around <span>how you learn.</span></h1>
-            <p className="land-lead">Every session starts with a question, not a lecture. What you miss comes back right before you'd forget it. Built to get you ready to walk into the NCLEX confident.</p>
+            <h1>NCLEX-RN prep that brings back <span>what you miss.</span></h1>
+            <p className="land-lead">Every session starts with a question, not a lecture. What you miss comes back right before you'd forget it, and adaptive practice works your weak areas.</p>
+            <aside className="land-purpose" aria-label="On purpose">
+              <p className="land-purpose-kicker">{ON_PURPOSE.eyebrow}</p>
+              <p className="land-purpose-title">{ON_PURPOSE.headline}</p>
+              <p className="land-purpose-line">{ON_PURPOSE.support}</p>
+            </aside>
             <div className="land-actions">
               <button className="land-button" type="button" onClick={onStart}>Start the {freePassLabel}</button>
               <a className="land-button secondary" href="/how-it-works/">See how it works</a>
@@ -172,8 +186,8 @@ export default function LandingPage({ onSignIn, onStart }) {
             <p className="land-note" style={{ marginTop: 12 }}><a href="/app/">Open the study app</a> to install PulseRN from your browser.</p>
           </div>
           <figure className="land-product">
-            <img className="land-product-image" src="/product/pulsern-adaptive-practice.png" width="720" height="620" fetchpriority="high" alt="PulseRN adaptive NCLEX practice screen with a pharmacology question and four answer choices" />
-            <figcaption className="land-product-caption">Authentic adaptive NCLEX practice with answer-first review. Built-in demonstration content; no learner data.</figcaption>
+            <img className="land-product-image" src="/product/pulsern-adaptive-practice.png" width="720" height="620" fetchpriority="high" alt="PulseRN adaptive NCLEX practice screen with one question, four answer choices, and the control to check the answer" />
+            <figcaption className="land-product-caption">Adaptive NCLEX-style practice, answer first. Demo content, no student data.</figcaption>
           </figure>
         </section>
 
@@ -190,12 +204,12 @@ export default function LandingPage({ onSignIn, onStart }) {
           <div className="land-container">
             <div className="land-section-head">
               <div className="land-eyebrow">Inside the app</div>
-              <h2>A Today round, then the question that fits you.</h2>
+              <h2>Start with what's due. Then study what you're weakest at.</h2>
               <p>The day starts with what's due. Adaptive practice follows. The lab reference opens over the question, so you can check a value without leaving it.</p>
             </div>
             <div className="land-screen-grid">
               <figure className="land-screen">
-                <img src="/product/pulsern-today-dashboard.png" width="720" height="1000" loading="lazy" alt="PulseRN Today dashboard showing the daily round, candidate monitor, study goal, and progress cards" />
+                <img src="/product/pulsern-today-dashboard.png" width="720" height="1280" loading="lazy" alt="PulseRN Today dashboard showing the daily round, candidate monitor, Today shift, and clinical career cards" />
                 <figcaption><strong>A daily plan without guesswork</strong> See due flashcards, adaptive questions, study progress, and the next focused action in one place.</figcaption>
               </figure>
               <figure className="land-screen">
@@ -211,8 +225,8 @@ export default function LandingPage({ onSignIn, onStart }) {
           <div className="land-container">
             <div className="land-section-head">
               <div className="land-eyebrow">One study system</div>
-              <h2>Engineered around how you learn and remember.</h2>
-              <p>PulseRN was researched and engineered around how people actually learn and remember under pressure. The loop is the product.</p>
+              <h2>One loop: answer, review, repeat.</h2>
+              <p>PulseRN uses three methods with strong research behind them: testing yourself, spacing your reviews, and drilling weak areas.</p>
             </div>
             <div className="land-grid">
               {FEATURES.map(([title, text], index) => (
@@ -230,7 +244,7 @@ export default function LandingPage({ onSignIn, onStart }) {
             <div className="land-section-head">
               <div className="land-eyebrow">Free sample questions</div>
               <h2>Start with a question. No account needed.</h2>
-              <p>Four public sets, five original questions each. The answer, the rationale, and the sources are on the page.</p>
+              <p>Four free sets, five original questions each. The answer, the rationale, and the sources are on the page.</p>
             </div>
             <div className="land-sample-grid">
               {SAMPLES.map(([title, text, href]) => (
@@ -246,19 +260,18 @@ export default function LandingPage({ onSignIn, onStart }) {
         <section className="land-section white">
           <div className="land-container">
             <div className="land-section-head">
-              <div className="land-eyebrow">Sourced comparisons</div>
-              <h2>See the fit before you choose a bank.</h2>
-              <p>Dated comparisons with UWorld, Archer Review, and Kaplan. Facts come from provider pages. No paid ranking.</p>
+              <div className="land-eyebrow">Why PulseRN</div>
+              <h2>What makes PulseRN different.</h2>
+              <p>Memory science, a clear method, an RN behind the content, and a free way to start.</p>
             </div>
-            <div className="land-grid">
-              {COMPARISONS.map(([title, text, href]) => (
+            <div className="land-sample-grid">
+              {WHY.map(([title, text, href], index) => (
                 <a className="land-card land-card-link" href={href} key={href}>
-                  <div className="land-card-num" aria-hidden="true">↔</div>
+                  <div className="land-card-num" aria-hidden="true">{index + 1}</div>
                   <h3>{title}</h3><p>{text}</p>
                 </a>
               ))}
             </div>
-            <p className="land-note" style={{ marginTop: 18 }}><a href="/compare/">See every NCLEX-prep comparison and the methodology →</a></p>
           </div>
         </section>
 
@@ -267,10 +280,10 @@ export default function LandingPage({ onSignIn, onStart }) {
             <div className="land-section-head">
               <div className="land-eyebrow">How it works</div>
               <h2>A study loop you can explain.</h2>
-              <p>You answer first. Missed items come back. Weak spots get the work. A Today round and a weekly plan are built around your exam date. Readiness is an estimate built from your work in PulseRN.</p>
+              <p>You answer first. Missed items come back. Weak areas get extra reps. A Today round and a weekly plan are built around your exam date.</p>
               <div className="land-author" id="author">
                 <div className="land-avatar" aria-hidden="true">RN</div>
-                <div><strong>Sheldon Bennett, RN</strong><p>A working hospital RN who built PulseRN around how people learn and remember under pressure. <a href="/about/#sheldon-bennett-rn">Read how the content is built.</a></p></div>
+                <div><strong>Sheldon Bennett, RN</strong><p>Registered nurse since 2020, with six years in cardiac, neurology, and orthopedic nursing. He built PulseRN and reviews every public guide. <a href="/about/#sheldon-bennett-rn">Check his license and how content is built.</a></p></div>
               </div>
             </div>
             <div className="land-steps">
@@ -278,7 +291,7 @@ export default function LandingPage({ onSignIn, onStart }) {
                 ["01", "Answer before you review", "Every session starts with a question, not a lecture. Then you read the rationale."],
                 ["02", "Miss it, and it returns", "Spaced repetition brings the item back on a calendar date, right before you'd forget it."],
                 ["03", "Work the weak spot", "Adaptive practice stays with a category until it's no longer the weak one."],
-                ["04", "Know what today is for", "A Today round and a weekly plan once your exam date is set. Readiness is an estimate built from your work in PulseRN."],
+                ["04", "Know what today is for", "A Today round and a weekly plan once your exam date is set."],
               ].map(([n, title, text]) => <article className="land-step" key={n}><b>{n}</b><div><h3>{title}</h3><p>{text}</p></div></article>)}
             </div>
           </div>
@@ -295,8 +308,8 @@ export default function LandingPage({ onSignIn, onStart }) {
 
         <section className="land-final">
           <div className="land-container">
-            <h2>Built to get you ready to walk into the NCLEX confident.</h2>
-            <p>A {freePassLabel} to the study content. No card needed.</p>
+            <h2>Start free. No card, no auto-renew.</h2>
+            <p>A {freePassLabel} opens the study content.</p>
             <button className="land-button" type="button" onClick={onStart}>Create your free account</button>
           </div>
         </section>
@@ -304,7 +317,8 @@ export default function LandingPage({ onSignIn, onStart }) {
 
       <footer className="land-footer">
         <div className="land-container">
-          <div className="land-footer-row"><strong>PulseRN</strong><div className="land-footer-links"><a href="/pricing/">Pricing</a><a href="/learn/">Guides</a><a href="/compare/">Compare</a><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial policy</a><a href="/about/">About</a><a href="/legal/">Terms, Privacy, and Disclaimer</a></div></div>
+          <div className="land-footer-row"><strong>PulseRN</strong><div className="land-footer-links"><a href="/pricing/">Pricing</a><a href="/learn/">Guides</a><a href="/how-it-works/">How it works</a><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial policy</a><a href="/about/">About</a><a href="/legal/">Terms, Privacy, and Disclaimer</a></div></div>
+          <p className="land-disclaimer">{GRADING_NOTE}</p>
           <p className="land-disclaimer">Educational exam preparation only, not medical advice or a clinical reference. NCLEX® is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse PulseRN.</p>
         </div>
       </footer>

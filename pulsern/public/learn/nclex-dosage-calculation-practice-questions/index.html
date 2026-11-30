@@ -31,9 +31,6 @@
       "datePublished": "2026-08-29",
       "dateModified": "2026-08-29",
       "author": {
-        "@id": "https://www.pulsern.app/#org"
-      },
-      "reviewedBy": {
         "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
       },
       "publisher": {
@@ -57,7 +54,7 @@
         "https://www.nclex.com/test-plans.page",
         "https://www.nclex.com/next-generation-nclex.page"
       ],
-      "identifier": "sha256:76cf923b2db04f098f0682f17bc06b45e51be0001f95a749b0ac15c62f4f193b",
+      "identifier": "sha256:4d8184c4077e7c75a34751a554421a12d7300e659944c94f63d8e52876198e68",
       "sdPublisher": {
         "@id": "https://www.pulsern.app/#org"
       }
@@ -78,14 +75,49 @@
         "@id": "https://www.pulsern.app/#org"
       },
       "jobTitle": "Registered Nurse",
+      "description": "Registered nurse since 2020, licensed in Florida (multistate), with six years in cardiac, neurology and orthopedic nursing.",
+      "knowsAbout": [
+        "NCLEX-RN preparation",
+        "Cardiac nursing",
+        "Neurology nursing",
+        "Orthopedic nursing"
+      ],
       "sameAs": [
         "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
       ],
-      "hasCredential": {
-        "@type": "EducationalOccupationalCredential",
-        "credentialCategory": "Registered Nurse",
-        "recognizedBy": "Florida Board of Nursing"
-      }
+      "hasCredential": [
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "license",
+          "name": "Registered Nurse (multistate license)",
+          "recognizedBy": {
+            "@type": "GovernmentOrganization",
+            "name": "Florida Board of Nursing"
+          },
+          "url": "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "degree",
+          "name": "Associate degree in nursing",
+          "recognizedBy": {
+            "@type": "EducationalOrganization",
+            "name": "Carleen Health Institute of South Florida"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.pulsern.app/learn/nclex-dosage-calculation-practice-questions/#page",
+      "url": "https://www.pulsern.app/learn/nclex-dosage-calculation-practice-questions/",
+      "mainEntity": {
+        "@id": "https://www.pulsern.app/learn/nclex-dosage-calculation-practice-questions/#article"
+      },
+      "reviewedBy": {
+        "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
+      },
+      "lastReviewed": "2026-11-28"
     },
     {
       "@type": "BreadcrumbList",
@@ -155,6 +187,8 @@
   ul, ol { padding-left:22px; margin-bottom:12px; }
   a { color:var(--teal); }
   .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .hubnav { margin-bottom:18px; font-size:14px; font-weight:600; }
+  .hubnav a { text-decoration:none; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:14px; }
   .back { display:inline-block; margin-bottom:14px; font-weight:600; text-decoration:none; }
   .meta { color:var(--muted); font-size:13px; margin-bottom:16px; }
@@ -188,7 +222,7 @@
 <a class="back" href="/learn/">&larr; All guides</a>
 <article>
 <h1>NCLEX dosage calculation practice questions</h1>
-<p class="meta">Practice questions &middot; published <time datetime="2026-08-29">2026-08-29</time> &middot; clinically reviewed <time datetime="2026-08-29">2026-08-29</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
+<p class="meta">Practice questions &middot; Published <time datetime="2026-08-29">Aug 29, 2026</time> &middot; clinically reviewed <time datetime="2026-11-28">Nov 28, 2026</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
 
 <div class="card">
 <p>Write the units at every step, use only the values supplied, and round only where the question directs. These five examples use educational numbers rather than patient-specific orders. Commit to the numerical answer before opening the worked rationale.</p>
@@ -200,25 +234,25 @@
 
 <section class="question" aria-labelledby="dose-q1">
 <h2 id="dose-q1">Question 1: Tablets</h2>
-<p>The educational order is 500 mg. The supplied tablet contains 250 mg. How many tablets correspond to the ordered dose?</p>
+<p>Ordered: 500 mg. Available: 250 mg tablets. How many tablets correspond to the ordered dose?</p>
 <details><summary>Show answer and rationale</summary><p><b>Answer: 2 tablets.</b> Ordered dose ÷ available dose × available quantity = 500 mg ÷ 250 mg × 1 tablet = 2 tablets. The milligram units cancel, leaving tablets.</p></details>
 </section>
 
 <section class="question" aria-labelledby="dose-q2">
 <h2 id="dose-q2">Question 2: Oral liquid</h2>
-<p>The educational order is 375 mg. The supplied concentration is 250 mg per 5 mL. How many milliliters correspond to the ordered dose?</p>
+<p>Ordered: 375 mg. Available: 250 mg/5 mL. How many milliliters correspond to the ordered dose?</p>
 <details><summary>Show answer and rationale</summary><p><b>Answer: 7.5 mL.</b> 375 mg ÷ 250 mg × 5 mL = 7.5 mL. Keep the concentration together as 250 mg per 5 mL and confirm that milligrams cancel.</p></details>
 </section>
 
 <section class="question" aria-labelledby="dose-q3">
 <h2 id="dose-q3">Question 3: Infusion-pump rate</h2>
-<p>An educational item supplies 250 mL to infuse over 2 hours. What pump rate in mL/hr completes that volume in the stated time?</p>
+<p>Ordered: 250 mL to infuse over 2 hours. What pump rate in mL/hr completes that volume in the stated time?</p>
 <details><summary>Show answer and rationale</summary><p><b>Answer: 125 mL/hr.</b> Volume ÷ time = 250 mL ÷ 2 hr = 125 mL/hr. The item asks for a pump rate, so the final unit is milliliters per hour.</p></details>
 </section>
 
 <section class="question" aria-labelledby="dose-q4">
 <h2 id="dose-q4">Question 4: Gravity drip rate</h2>
-<p>An educational item supplies 1,000 mL over 8 hours with tubing calibrated at 15 gtt/mL. Calculate the whole-number drip rate in gtt/min.</p>
+<p>Ordered: 1,000 mL over 8 hours, with tubing calibrated at 15 gtt/mL. Calculate the whole-number drip rate in gtt/min.</p>
 <details><summary>Show answer and rationale</summary><p><b>Answer: 31 gtt/min.</b> Convert 8 hours to 480 minutes. Then 1,000 mL × 15 gtt/mL ÷ 480 min = 31.25 gtt/min. A gravity drip is counted in whole drops, so round the final result to 31 gtt/min.</p></details>
 </section>
 
@@ -228,15 +262,15 @@
 <details><summary>Show answer and rationale</summary><p><b>Answer: 350 mg.</b> First convert the supplied weight: 154 lb ÷ 2.2 lb/kg = 70 kg. Then 70 kg × 5 mg/kg = 350 mg. Keep adequate precision through the intermediate step and round only as the item directs.</p></details>
 </section>
 </div>
-<div class="cta"><p><b>Want the complete free set?</b> <a href="/free-nclex-practice-test/">Open all 20 free NCLEX-RN practice questions</a> across pharmacology, prioritization, dosage calculations, and NGN bow-tie items.</p></div>
+<div class="cta"><p><b>Want the complete free set?</b> <a href="/free-nclex-practice-test/">Open all 20 free NCLEX-RN practice questions</a> across pharmacology, prioritization, dosage calculation, and NGN bow-tie items.</p></div>
 <div class="card"><h2 style="margin-top:0">Common questions</h2><h3>What formula works for tablet and liquid questions?</h3><p>A common setup is ordered dose divided by available dose, multiplied by the quantity that contains the available dose. Dimensional analysis reaches the same result while making unit cancellation visible.</p><h3>When should I round a dosage calculation?</h3><p>Keep adequate precision through intermediate steps and round the final requested value according to the item, supplied measuring device, and applicable policy.</p><h3>Does correct math prove a medication dose is safe?</h3><p>No. Real administration also requires validation of the order, product, concentration, route, timing, patient factors, safe range, monitoring, and policy.</p></div>
 <div class="card">
   <h2 style="margin-top:0">Sources and further reading</h2>
-  <ul><li id="source-ncbi-openrn-math-calculations-2023"><a href="https://www.ncbi.nlm.nih.gov/books/NBK596732/" rel="external noopener">Math Calculations</a> (Open RN via NCBI Bookshelf); evidence locator: Sections 5.4–5.17 — equivalencies, rounding, dimensional analysis, conversions, dosage forms, weight-based and safe-dose calculations, and IV infusion rates; source updated <time datetime="2023-01-01">2023-01-01</time>; accessed <time datetime="2026-08-27">2026-08-27</time></li><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing); evidence locator: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029; source updated <time datetime="2026-04-01">2026-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing); evidence locator: NGN Project and Clinical Judgment Measurement Model sections; source updated <time datetime="2023-04-01">2023-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li></ul>
+  <ul><li id="source-ncbi-openrn-math-calculations-2023"><a href="https://www.ncbi.nlm.nih.gov/books/NBK596732/" rel="external noopener">Math Calculations</a> (Open RN via NCBI Bookshelf). Section: Sections 5.4–5.17 — equivalencies, rounding, dimensional analysis, conversions, dosage forms, weight-based and safe-dose calculations, and IV infusion rates. Updated <time datetime="2023-01-01">Jan 1, 2023</time>. Accessed <time datetime="2026-08-27">Aug 27, 2026</time>.</li><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing). Section: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029. Updated <time datetime="2026-04-01">Apr 1, 2026</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing). Section: NGN Project and Clinical Judgment Measurement Model sections. Updated <time datetime="2023-04-01">Apr 1, 2023</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li></ul>
 </div>
 <div class="cta">
-  <p><b>Practice this for real.</b> PulseRN includes calculation items with units, answer commitment, and rationales after every attempt.</p>
-  <p><a href="/">Start studying on PulseRN &rarr;</a></p>
+  <p><b>Try 20 free questions.</b> PulseRN includes calculation items with units, answer commitment, and rationales after every attempt.</p>
+  <p><a href="/free-nclex-practice-test/">Try 20 free NCLEX-RN questions &rarr;</a></p>
 </div>
 
 <div class="card">
@@ -246,6 +280,6 @@
 </article>
 </main>
 
-<footer><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
+<footer><p class="foot">Readiness self-assessments are graded more strictly than the NCLEX: a multi-part question counts only when every part is right, whereas the NCLEX can give partial credit.</p><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
 </body>
 </html>

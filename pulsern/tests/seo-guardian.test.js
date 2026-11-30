@@ -8,7 +8,7 @@ import path from "node:path";
 import { PNG } from "pngjs";
 import { auditCommercialGovernance, auditGovernance, auditHtml } from "../ops/seo-guardian.mjs";
 import { candidateCommercialPagesFromDist, candidateGuidePagesFromDist, extractOutputText, guideCoverageFromEvidence, parseReview, runAdversary } from "../ops/seo-adversary-ai.mjs";
-import { enforceAdversary } from "../ops/seo-enforce-adversary.mjs";
+import { adviseAdversary, enforceAdversary } from "../ops/seo-enforce-adversary.mjs";
 import { articleJsonLd, related } from "../ops/build-learn.mjs";
 import { ARTICLES } from "../ops/learn-content.mjs";
 import { CLINICAL_ARTICLES } from "../ops/learn-clinical.mjs";
@@ -36,41 +36,28 @@ describe("SEO guardian", () => {
     expect(page.findings.some((item) => item.code === "H1_COUNT" && item.severity === "critical")).toBe(true);
   });
 
-  it("keeps eight distinct commercial pages source-bound and digest-bound", () => {
+  it("publishes no commercial comparison pages", () => {
     const evidence = commercialEvidence();
-    expect(COMMERCIAL_PAGES).toHaveLength(8);
-    expect(evidence.pages).toHaveLength(8);
-    expect(new Set(evidence.pages.map((page) => page.intent.primary.toLowerCase())).size).toBe(8);
-    for (const page of evidence.pages) {
-      const sourceIds = new Set(page.sources.map((source) => source.id));
-      expect(page.contentSha256).toMatch(/^[a-f0-9]{64}$/);
-      expect(page.sourceSetSha256).toMatch(/^[a-f0-9]{64}$/);
-      expect(page.sources.some((source) => new URL(source.url).hostname !== "www.pulsern.app")).toBe(true);
-      expect(page.claims.length).toBeGreaterThan(0);
-      expect(page.claims.every((claim) => claim.sourceIds.every((id) => sourceIds.has(id)))).toBe(true);
-    }
-    const pages = evidence.pages.map((page) => ({ route: page.route, identifiers: [`sha256:${page.contentSha256}`] }));
-    const intents = { intents: Object.fromEntries(evidence.pages.map((page) => [page.route, page.intent])) };
-    expect(auditCommercialGovernance({ evidence, intents, pages, now: new Date("2026-08-30T12:00:00Z") })).toEqual([]);
-  });
-
-  it("keeps the UWorld and Archer comparisons PulseRN-led without unsupported outcome claims", () => {
-    for (const slug of ["compare/pulsern-vs-uworld", "compare/pulsern-vs-archer"]) {
-      const page = COMMERCIAL_PAGES.find((item) => item.slug === slug);
-      expect(page.h1).toContain("why start with PulseRN?");
-      expect(page.body).toContain("Our recommendation: start with PulseRN.");
-      expect(page.body).toContain("PulseRN recommendation");
-      expect(page.body).toContain("Start the 7-day free pass");
-      expect(page.body).not.toMatch(/Where (?:UWorld|Archer) is the clearer fit/i);
-      expect(page.body).not.toMatch(/(?:guaranteed to pass|will pass the NCLEX|raises? your chance of passing)/i);
-    }
+    expect(COMMERCIAL_PAGES).toEqual([]);
+    expect(evidence.pages).toEqual([]);
+    expect(evidence.schemaVersion).toBe(1);
+    expect(auditCommercialGovernance({ evidence, intents: { intents: {} }, pages: [], now: new Date("2026-11-23T12:00:00Z") })).toEqual([]);
   });
 
   it("fails closed when a commercial claim cites an unresolved source", () => {
-    const evidence = commercialEvidence();
-    evidence.pages[0].claims[0].sourceIds.push("missing-provider-source");
-    const pages = evidence.pages.map((page) => ({ route: page.route, identifiers: [`sha256:${page.contentSha256}`] }));
-    const intents = { intents: Object.fromEntries(evidence.pages.map((page) => [page.route, page.intent])) };
+    const evidence = {
+      schemaVersion: 1,
+      pages: [{
+        route: "/compare/example/",
+        contentSha256: "a".repeat(64),
+        sourceSetSha256: "b".repeat(64),
+        intent: { primary: "example comparison", audience: "NCLEX-RN candidates", risk: "commercial" },
+        sources: [{ id: "provider-source", title: "Provider page", publisher: "Provider", url: "https://nursing.uworld.com/nclex-rn/", locator: "Features", accessedAt: "2026-08-30" }],
+        claims: [{ id: "claim-1", statement: "A sourced product claim.", sourceIds: ["provider-source", "missing-provider-source"] }],
+      }],
+    };
+    const pages = [{ route: "/compare/example/", identifiers: [`sha256:${"a".repeat(64)}`] }];
+    const intents = { intents: { "/compare/example/": evidence.pages[0].intent } };
     const findings = auditCommercialGovernance({ evidence, intents, pages, now: new Date("2026-08-30T12:00:00Z") });
     expect(findings.some((item) => item.code === "COMMERCIAL_CLAIM_BINDING" && item.severity === "critical")).toBe(true);
   });
@@ -356,7 +343,7 @@ describe("SEO guardian", () => {
     expect(guide.body.match(/scope="row"/g)).toHaveLength(5);
     expect(guide.body).toContain('class="table-wrap" role="region" aria-label="Insulin category timing estimates" tabindex="0"');
     expect(guide.body).toContain('aria-labelledby="insulin-safety-boundary"');
-    expect(guide.body).toContain("regular human insulin is not the only insulin that can ever be given IV");
+    expect(guide.body).toContain("regular human insulin is not the only insulin that can be given IV");
     expect(guide.body).toContain("Do not mix insulin glargine");
     expect(guide.body).toContain("15 grams of fast-acting carbohydrate");
     expect(guide.body).not.toContain("Only regular insulin is given intravenously");
@@ -378,7 +365,7 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-27");
     expect(guide.body.match(/<caption>/g)).toHaveLength(1);
     expect(guide.body.match(/scope="col"/g)).toHaveLength(3);
-    expect(guide.body.match(/scope="row"/g)).toHaveLength(8);
+    expect(guide.body.match(/scope="row"/g)).toHaveLength(10);
     expect(guide.body).toContain('class="table-wrap" role="region" aria-label="Qualified medication reversal pairings" tabindex="0"');
     expect(guide.body).toContain('aria-labelledby="high-alert-safety-boundary"');
     expect(guide.body).toContain("Flumazenil is not an automatic response to every overdose");
@@ -391,6 +378,8 @@ describe("SEO guardian", () => {
       "dailymed-heparin-sodium-2024",
       "dailymed-protamine-sulfate-2024",
       "dailymed-warfarin-sodium-2026",
+      "dailymed-praxbind-idarucizumab-2023",
+      "fda-andexxa-safety-communication-2025",
       "dailymed-naloxone-injection-2026",
       "dailymed-flumazenil-2026",
       "dailymed-acetylcysteine-injection-2025",
@@ -565,7 +554,7 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="scoring-boundary"');
     expect(guide.body).toContain("using all previous responses and the difficulty of those items");
-    expect(guide.body).toContain("Fewer than the required minimum items is an automatic fail");
+    expect(guide.body).toContain("Answering fewer than the minimum number of items is an automatic fail");
     expect(guide.body).toContain("items with more than one key can receive partial credit");
     expect(guide.body.match(/<caption>/g)).toHaveLength(1);
     expect(guide.body.match(/scope="col"/g)).toHaveLength(3);
@@ -588,7 +577,7 @@ describe("SEO guardian", () => {
     expect(guide.body).toContain('aria-labelledby="length-boundary"');
     expect(guide.body).toContain("at least 85 items and may receive up to 150");
     expect(guide.body).toContain("five-hour limit includes all breaks");
-    expect(guide.body).toContain("fewer than 85 completed items results in a failing examination");
+    expect(guide.body).toContain("a candidate who answers fewer than 85 items fails");
     expect(guide.body).toContain("15 pretest items appear on every examination");
     expect(guide.body.match(/<caption>/g)).toHaveLength(1);
     expect(guide.body.match(/scope="col"/g)).toHaveLength(3);
@@ -600,7 +589,7 @@ describe("SEO guardian", () => {
       "ncsbn-2026-rn-test-plan",
       "ncsbn-computerized-adaptive-testing",
       "ncsbn-nclex-faqs",
-      "ncsbn-2026-candidate-bulletin",
+      "ncsbn-2026-candidate-bulletin-pdf",
     ]);
   });
 
@@ -654,59 +643,62 @@ describe("SEO guardian", () => {
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="bow-tie-boundary"');
     expect(guide.body).toContain("one potential condition, two actions to take and two parameters to monitor");
-    expect(guide.body).toContain("Do not assume a bow-tie is all-or-nothing");
+    expect(guide.body).toContain("a wrong pick earns nothing without cancelling the others");
     expect(guide.body.match(/scope="col"/g)).toHaveLength(3);
     expect(guide.body.match(/scope="row"/g)).toHaveLength(3);
     expect(guide.body).not.toContain("gives you nothing for that");
     expect(guide.body).not.toContain("incorrect condition usually costs you the whole item");
     expect(guide.body).not.toContain("Early hypoxaemia");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 18 matrix guidance qualified and source-bound", () => {
     const guide = TYPE_ARTICLES.find((article) => article.slug === "matrix-grid-questions");
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="matrix-boundary"');
-    expect(guide.body).toContain("does not establish that every matrix is scored row by row");
+    expect(guide.body).toContain("When a row lets you check more than one column, plus/minus applies to that item");
     expect(guide.body).not.toContain("usually scored <b>row by row</b>");
     expect(guide.body).not.toContain("Each finding you classify correctly can earn credit independently");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 19 cloze guidance qualified and source-bound", () => {
     const guide = TYPE_ARTICLES.find((article) => article.slug === "cloze-drop-down-questions");
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="cloze-boundary"');
-    expect(guide.body).toContain("does not establish that every blank is scored independently");
-    expect(guide.body).toContain("study guidance, not a claim that NCSBN scores the blanks as a linked chain");
+    expect(guide.body).toContain("NCSBN uses rationale scoring, and you earn the point only when both blanks are right");
+    expect(guide.body).toContain("Only cause-and-effect pairs are scored together; every other blank is scored on its own");
+    expect(guide.body).not.toContain("not a claim that NCSBN scores the blanks as a linked chain");
     expect(guide.body).not.toContain("linked selections must agree with one another to earn credit");
     expect(guide.body).not.toContain("blanks 2 and 3 are almost certainly wrong");
     expect(guide.body).not.toContain("Answer out of order");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 20 highlight guidance qualified and source-bound", () => {
     const guide = TYPE_ARTICLES.find((article) => article.slug === "highlight-questions");
     expect(guide.updated).toBe("2026-08-28");
     expect(guide.body).toContain('aria-labelledby="highlight-boundary"');
-    expect(guide.body).toContain("does not establish that every highlight item uses plus/minus scoring");
+    expect(guide.body).toContain("NCSBN scores highlight items plus/minus");
+    expect(guide.body).not.toContain("When it tells you how many to highlight");
     expect(guide.body).toContain("study guidance, not an NCSBN scoring rule");
     expect(guide.body).not.toContain("These items commonly use +/- scoring");
     expect(guide.body).not.toContain("two or three things");
     expect(guide.body).not.toContain("expected value near zero");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 21 SATA guidance qualified and source-bound", () => {
     const guide = TYPE_ARTICLES.find((article) => article.slug === "select-all-that-apply-strategy");
     expect(guide.updated).toBe("2026-08-29");
     expect(guide.body).toContain('aria-labelledby="sata-boundary"');
-    expect(guide.body).toContain("does not establish that every multiple-response item uses plus/minus scoring");
-    expect(guide.body).toContain("study guidance, not an assertion that NCSBN awards an independent point");
+    expect(guide.body).toContain("so NCSBN scores it plus/minus");
+    expect(guide.body).toContain("each wrong pick takes one away, and the item never scores below zero");
+    expect(guide.body).not.toContain("not an assertion that NCSBN awards an independent point");
     expect(guide.body).not.toContain("expected value is roughly zero");
     expect(guide.body).not.toContain("Under older all-or-nothing scoring");
     expect(guide.body).not.toContain("Options containing always, never");
-    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs"]);
+    expect(sourcesFor(guide).map((source) => source.id)).toEqual(["ncsbn-2026-rn-test-plan", "ncsbn-next-generation-nclex", "ncsbn-nclex-faqs", "ncsbn-current-scoring-models"]);
   });
 
   it("keeps pending Guide 22 ordering guidance qualified and source-bound", () => {
@@ -832,14 +824,37 @@ describe("SEO guardian", () => {
     await expect(enforceAdversary(failJson)).rejects.toThrow(/failed/i);
   });
 
-  it("keeps the required model gate and explicit outcome enforcement in workflow", async () => {
+  it("advisory mode reports a completed FAIL but still fails when the review did not run or is malformed", async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "pulsern-adversary-advisory-"));
+    const failJson = path.join(directory, "fail.json");
+    await fs.writeFile(failJson, JSON.stringify({ verdict: "FAIL", summary: "Blocked.", guideCoverage: emptyCoverage, strongestObjections: [], releaseBlockers: [{ code: "BLOCK", finding: "Blocked.", requiredAction: "Fix it." }], nonBlockingExperiments: [] }));
+    const advised = await adviseAdversary(failJson);
+    expect(advised.review.verdict).toBe("FAIL");
+    expect(advised.warning).toMatch(/1 blocker/);
+    const passJson = path.join(directory, "pass.json");
+    await fs.writeFile(passJson, JSON.stringify({ verdict: "PASS", summary: "All evidence passed.", guideCoverage: emptyCoverage, strongestObjections: [], releaseBlockers: [], nonBlockingExperiments: [] }));
+    expect((await adviseAdversary(passJson)).warning).toBeNull();
+    await expect(adviseAdversary(path.join(directory, "missing.json"))).rejects.toThrow(/missing/i);
+    const badJson = path.join(directory, "bad.json");
+    await fs.writeFile(badJson, "{ not json");
+    await expect(adviseAdversary(badJson)).rejects.toThrow(/malformed/i);
+    await fs.writeFile(badJson, JSON.stringify({ verdict: "FAIL", summary: "No blockers.", guideCoverage: emptyCoverage, strongestObjections: [], releaseBlockers: [], nonBlockingExperiments: [] }));
+    await expect(adviseAdversary(badJson)).rejects.toThrow(/release blocker/i);
+  });
+
+  /* Owner decision 2026-10-29: the model review is advisory. It must still
+     run on every change and its verdict must still be reported, while every
+     other check stays an explicit, required outcome. */
+  it("runs the advisory model review and keeps explicit outcome enforcement in workflow", async () => {
     const workflow = await fs.readFile(new URL("../../.github/workflows/pulsern-seo-guardian.yml", import.meta.url), "utf8");
-    expect(workflow).toContain("Required adversarial model review");
+    expect(workflow).toContain("Adversarial model review (advisory");
+    expect(workflow).toContain("npm run seo:adversary");
     expect(workflow).not.toContain("env.OPENROUTER_API_KEY != ''");
-    expect(workflow).toContain('test "${{ steps.adversary.outcome }}" = "success"');
-    expect(workflow).toContain('test "${{ steps.app_boundary.outcome }}" = "success"');
-    expect(workflow).toContain('test "${{ steps.product_images.outcome }}" = "success"');
-    expect(workflow).toContain("npm run seo:enforce");
+    expect(workflow).toContain("npm run seo:enforce -- --advisory");
+    expect(workflow).not.toMatch(/seo:enforce[^\n]*\|\|/);
+    for (const id of ["tests", "build", "deterministic", "product_images", "app_boundary", "crawl", "crawl_live", "live_release", "indexnow", "sources", "commercial", "exam_rules", "accessibility"]) {
+      expect(workflow).toContain(`test "\${{ steps.${id}.outcome }}" = "success"`);
+    }
   });
 
   it("fails closed when an authentic product image, privacy assertion, or homepage binding drifts", async () => {
@@ -848,8 +863,8 @@ describe("SEO guardian", () => {
     const captureDirectory = path.join(directory, "capture");
     await Promise.all([fs.mkdir(publicDirectory), fs.mkdir(captureDirectory)]);
     const specs = [
-      ["pulsern-adaptive-practice.png", 720, 620, "PulseRN adaptive NCLEX practice screen with a pharmacology question and four answer choices", "Authentic adaptive NCLEX practice with answer-first review."],
-      ["pulsern-today-dashboard.png", 720, 1000, "PulseRN Today dashboard showing the daily round, candidate monitor, study goal, and progress cards", "A daily plan without guesswork"],
+      ["pulsern-adaptive-practice.png", 720, 620, "PulseRN adaptive NCLEX practice screen with one question, four answer choices, and the control to check the answer", "Adaptive NCLEX-style practice, answer first."],
+      ["pulsern-today-dashboard.png", 720, 1280, "PulseRN Today dashboard showing the daily round, candidate monitor, Today shift, and clinical career cards", "A daily plan without guesswork"],
       ["pulsern-lab-reference.png", 430, 932, "PulseRN mobile lab-reference drawer open over an adaptive practice question", "Lab reference at your fingertips"],
     ];
     const images = [];
@@ -907,8 +922,8 @@ describe("SEO guardian", () => {
     const captureDirectory = path.join(directory, "capture");
     await Promise.all([fs.mkdir(publicDirectory), fs.mkdir(captureDirectory)]);
     const specs = [
-      ["pulsern-adaptive-practice.png", 720, 620, "PulseRN adaptive NCLEX practice screen with a pharmacology question and four answer choices", "Authentic adaptive NCLEX practice with answer-first review."],
-      ["pulsern-today-dashboard.png", 720, 1000, "PulseRN Today dashboard showing the daily round, candidate monitor, study goal, and progress cards", "A daily plan without guesswork"],
+      ["pulsern-adaptive-practice.png", 720, 620, "PulseRN adaptive NCLEX practice screen with one question, four answer choices, and the control to check the answer", "Adaptive NCLEX-style practice, answer first."],
+      ["pulsern-today-dashboard.png", 720, 1280, "PulseRN Today dashboard showing the daily round, candidate monitor, Today shift, and clinical career cards", "A daily plan without guesswork"],
       ["pulsern-lab-reference.png", 430, 932, "PulseRN mobile lab-reference drawer open over an adaptive practice question", "Lab reference at your fingertips"],
     ];
     const images = [];
@@ -1011,5 +1026,28 @@ describe("SEO guardian", () => {
 
     const fail = auditGovernance({ provenance: { schemaVersion: 1, reviewer: { ...reviewer, verificationStatus: "pending", verificationUrl: null }, guides: [{ ...guide, review: { decision: "pending", claims: [] } }] }, intents: { schemaVersion: 1, intents: { test: intent } }, pages: [{ route: "/learn/test/", identifiers: [] }], now: new Date("2026-08-26T12:00:00Z") });
     expect(fail.provenanceFindings.map((item) => item.code)).toEqual(expect.arrayContaining(["RN_VERIFICATION", "DIGEST_BINDING", "RN_REVIEW", "CLAIM_PROVENANCE"]));
+  });
+});
+
+describe("product screenshot capture", () => {
+  it("freezes the clock and time zone, so the same app gives the same screenshots on any day", async () => {
+    const src = await fs.readFile(new URL("../ops/capture-product-screenshots.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/timezoneId:\s*"UTC"/);
+    expect(src).toMatch(/page\.clock\.setFixedTime\(new Date\(CAPTURE_TIME\)\)/);
+    expect(src).toMatch(/animation:none !important/);
+    expect(src).toMatch(/\.top\{position:relative !important\}/);
+    expect(src).toMatch(/pulsern-labfab-v1/);
+    expect(src).toMatch(/canonicalPng/);
+    expect(src).toMatch(/MutationObserver/);
+    expect(src).toMatch(/DOMContentLoaded/);
+    expect(src).toMatch(/addStyleTag/);
+    expect(src).toMatch(/data-pulsern-capture-freeze/);
+    expect(src).toMatch(/capture is not frozen/);
+    expect(src).toMatch(/PulseRN Capture Symbols/);
+    expect(src).toMatch(/export const CAPTURE_TIME = "\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"/);
+    expect(src).toMatch(/Study toolkit/);
+    expect(src).not.toMatch(/Open quick actions: lab values and help/);
+    expect(src).toMatch(/tabpanel", \{ name: "🧪 Labs & lookup" \}/);
+    expect(src).not.toMatch(/Normal lab and vital-sign reference ranges" \)/);
   });
 });

@@ -72,6 +72,22 @@ async function withBrowser(storage, href, referrer, fn) {
   }
 }
 
+/* A public page's button straight to the app signup screen, then the write
+   signup already performs. The signup page carries no campaign query. */
+async function signupFrom(storage, page, userId) {
+  await withBrowser(storage, `${SITE}/app/sign-up`, page, () => {
+    captureAttribution();
+  });
+  const inserted = [];
+  await withBrowser(storage, `${SITE}/app/sign-up`, page, () => flushAttribution({
+    from(table) {
+      if (table !== "user_attribution") throw new Error(`unexpected table ${table}`);
+      return { insert(row) { inserted.push(row); return Promise.resolve({ error: null }); } };
+    },
+  }, userId));
+  return inserted;
+}
+
 /* Homepage CTA, then the app signup screen, then the write signup already
    performs. Neither later page carries the campaign query. */
 async function continueToSignup(storage, userId) {
@@ -118,7 +134,11 @@ describe("public pages load the existing capture", () => {
 
   it("puts that script on every static public page, ahead of the first link", () => {
     const files = htmlFiles(path.join(root, "public"));
-    expect(files.length).toBeGreaterThan(50);
+    const indexable = [...read("public/sitemap.xml").matchAll(/<loc>https:\/\/www\.pulsern\.app([^<]*)<\/loc>/g)].map((match) => match[1]).filter((route) => route !== "/");
+    /* The comparison pages are gone, so the public tree is smaller than the
+       old fixed floor. It still has to cover every indexable URL. */
+    expect(indexable.length).toBeGreaterThan(40);
+    expect(files.length).toBeGreaterThanOrEqual(indexable.length);
     for (const file of files) {
       const html = readFileSync(file, "utf8");
       const rel = path.relative(root, file);
@@ -161,7 +181,10 @@ describe("a tagged landing is what signup records", () => {
   it("keeps a learn-page campaign through the bare homepage button and into bySource", async () => {
     const learn = read("public/learn/abg-interpretation/index.html");
     expect(learn).toContain(ATTRIBUTION_BOOT_TAG);
-    expect(learn).toContain('<a href="/">Start studying on PulseRN');
+    /* The guide CTA now sends readers to the free practice page, which runs the
+       same first-touch capture, so the campaign is stored either way. */
+    expect(learn).toContain('<a href="/free-nclex-practice-test/">Try 20 free NCLEX-RN questions');
+    expect(read("public/free-nclex-practice-test/index.html")).toContain(ATTRIBUTION_BOOT_TAG);
 
     const storage = memoryStorage();
     land(
@@ -190,11 +213,14 @@ describe("a tagged landing is what signup records", () => {
   it("keeps a free-quiz click id through the bare free-pass button", async () => {
     const quiz = read("public/free-nclex-practice-test/index.html");
     expect(quiz).toContain(ATTRIBUTION_BOOT_TAG);
-    expect(quiz).toContain('href="/?start=1"');
+    /* The button opens sign-up directly — it once pointed at the homepage,
+       which made the visitor click a second time. */
+    expect(quiz).toContain('href="/app/sign-up"');
+    expect(quiz).not.toMatch(/href="\/\?(?:start|signin)=1"/);
 
     const storage = memoryStorage();
     land(storage, `${SITE}/free-nclex-practice-test/?gclid=abc123`, "https://www.google.com/");
-    const inserted = await continueToSignup(storage, "quiz-student");
+    const inserted = await signupFrom(storage, `${SITE}/free-nclex-practice-test/`, "quiz-student");
     expect(inserted[0]).toMatchObject({
       utm_source: "google",
       utm_medium: "cpc",
@@ -211,7 +237,7 @@ describe("a tagged landing is what signup records", () => {
     const storage = memoryStorage();
     land(
       storage,
-      `${SITE}/compare/pulsern-vs-uworld/?utm_source=cs_g5&utm_medium=cpc&utm_campaign=reproof_20260928&utm_content=headline&utm_term=nclex`,
+      `${SITE}/how-it-works/?utm_source=cs_g5&utm_medium=cpc&utm_campaign=reproof_20260928&utm_content=headline&utm_term=nclex`,
       "https://www.google.com/",
     );
     const inserted = await continueToSignup(storage, "campaign-student");
@@ -221,7 +247,7 @@ describe("a tagged landing is what signup records", () => {
       utm_campaign: "reproof_20260928",
       utm_content: "headline",
       utm_term: "nclex",
-      landing_path: "/compare/pulsern-vs-uworld/",
+      landing_path: "/how-it-works/",
     });
     expect(creditedSource(inserted[0], "campaign-student")).toEqual([
       { source: "cs_g5 / reproof_20260928", signup: 1, activated: 0, purchase: 0 },

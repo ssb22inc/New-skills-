@@ -10,8 +10,6 @@ import process from "node:process";
 const SITE = "https://www.pulsern.app";
 const REQUIRED = [
   "/", "/learn/", "/about/", "/pricing/", "/how-it-works/", "/methodology/", "/editorial-policy/",
-  "/compare/", "/compare/methodology/", "/compare/pulsern-vs-uworld/", "/compare/pulsern-vs-archer/", "/compare/pulsern-vs-kaplan/",
-  "/compare/best-nclex-question-banks/", "/compare/best-affordable-nclex-prep/", "/compare/best-nclex-app-repeat-test-takers/",
   "/learn/nclex-pharmacology-practice-questions/",
   "/learn/nclex-prioritization-practice-questions/",
   "/learn/nclex-dosage-calculation-practice-questions/",
@@ -27,7 +25,7 @@ const REQUIRED = [
   "/learn/2026-nclex-rn-test-plan/",
   "/learn/nclex-clinical-judgment/",
 ];
-const TRUSTED = ["nclex.com", "www.nclex.com", "ncsbn.org", "www.ncsbn.org", "www.pearsonvue.com", "home.pearsonvue.com", "cdc.gov", "www.cdc.gov", "medlineplus.gov", "www.nimh.nih.gov", "www.fda.gov", "fda.gov", "dailymed.nlm.nih.gov", "www.ismp.org", "ismp.org", "home.ecri.org", "doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov"];
+const TRUSTED = ["nclex.com", "www.nclex.com", "ncsbn.org", "www.ncsbn.org", "ncsbn.zendesk.com", "www.pearsonvue.com", "home.pearsonvue.com", "cdc.gov", "www.cdc.gov", "medlineplus.gov", "www.nimh.nih.gov", "www.fda.gov", "fda.gov", "dailymed.nlm.nih.gov", "www.ismp.org", "ismp.org", "home.ecri.org", "doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov"];
 const BLOCKING = new Set(["critical", "high"]);
 const COMMERCIAL_HOSTS = new Set(["www.pulsern.app", "nursing.uworld.com", "nurses.archerreview.com", "www.kaptest.com"]);
 
@@ -204,7 +202,10 @@ export function auditHtml(route, html) {
     const people = nodes.filter((node) => node["@type"] === "Person");
     const organizations = nodes.filter((node) => node["@type"] === "Organization");
     const authorId = article?.author?.["@id"];
-    const reviewerId = article?.reviewedBy?.["@id"];
+    /* schema.org defines reviewedBy on WebPage, not Article, so the reviewer
+       may sit on the WebPage whose mainEntity is the article. */
+    const reviewPage = nodes.find((node) => node["@type"] === "WebPage" && article?.["@id"] && node.mainEntity?.["@id"] === article["@id"]);
+    const reviewerId = article?.reviewedBy?.["@id"] ?? reviewPage?.reviewedBy?.["@id"];
     const authorResolved = people.some((person) => person["@id"] === authorId && person.name && person.jobTitle)
       || organizations.some((organization) => organization["@id"] === authorId && organization.name);
     const reviewerResolved = people.some((person) => person["@id"] === reviewerId && person.name && person.jobTitle);
@@ -273,7 +274,9 @@ function markdown(report) {
 }
 
 export async function runAudit({ directory = "dist", output = "reports/seo" } = {}) {
-  const files = await htmlFiles(directory);
+  /* 404.html is the platform's error page for unmatched URLs: served with a
+     404 status and noindex, it is not an indexable route. */
+  const files = (await htmlFiles(directory)).filter((file) => path.relative(directory, file).split(path.sep).join("/") !== "404.html");
   const pages = await Promise.all(files
     .map((file) => ({ file, route: routeFor(directory, file) }))
     .filter(({ route }) => !route.startsWith("/owner/") && !route.startsWith("/review/") && !route.startsWith("/app/"))

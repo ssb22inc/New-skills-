@@ -86,6 +86,12 @@ export function wordsToNumbers(text) {
       while (k < tokens.length && tokens[k] in ONES && ONES[tokens[k]] < 10) { digits += ONES[tokens[k]]; last = k; k = next(k); }
       if (digits) s += "." + digits;
     }
+    /* "one and a half" is 1.5, as a transcriber writes it (the abg/limits
+       clip was rejected because "1.5" never matched "one and a half"). */
+    if (!s.includes(".")) {
+      const a1 = next(last), a2 = next(a1), a3 = next(a2);
+      if (tokens[a1] === "and" && tokens[a2] === "a" && tokens[a3] === "half") { s = `${value}.5`; last = a3; }
+    }
     out.push(s);
     i = last + 1;
   }
@@ -151,7 +157,8 @@ function levenshtein(a, b) {
    uses (units, letters, signs), so a correct spelling of a unit — "mcg"
    for "micrograms" — does not cost similarity either. */
 export function speechSimilarity(script, transcript) {
-  const a = speechTokens(script).join(" "), b = speechTokens(transcript).join(" ");
+  const [ta, tb] = compared(script, transcript);
+  const a = ta.join(" "), b = tb.join(" ");
   if (!a.length && !b.length) return 1;
   return 1 - levenshtein(a, b) / Math.max(a.length, b.length);
 }
@@ -249,15 +256,55 @@ export function speechTokens(text) {
     .replace(/['’]s\b/g, "s");
   return wordsToNumbers(expanded).replace(/§/g, "").replace(/(\d)\.(?!\d)/g, "$1 ").split(/[^a-z0-9.]+/)
     .map((w) => w.replace(/\.+$/g, "").replace(/^\.+(?!\d)/, "")).filter(Boolean)
-    /* plural -s dropped from longer words, but not -ss/-is/-us (acidosis) */
-    .map((w) => (w.length > 4 && /s$/.test(w) && !/(ss|is|us)$/.test(w) ? w.slice(0, -1) : w))
+    /* plural -s dropped from longer plain words, but not -ss/-is/-us
+       (acidosis), and never from a token with a digit in it: "D10NS" is a
+       fluid, not the plural of "D10N" (Astra, PR #134 review, final round). */
+    .map((w) => (w.length > 4 && /^[a-z]+$/.test(w) && /s$/.test(w) && !/(ss|is|us)$/.test(w) ? w.slice(0, -1) : w))
     .filter((w) => !FILLER.has(w))
     .map((w) => UNIT_ALIASES[w] ?? w);
 }
 
 /* The first word where script and transcript disagree, or null. */
+/* A compound may be written open or closed. Only VETTED compounds are
+   folded: a hyphen alone does not make two spellings the same word
+   ("re-signed" is not "resigned", PR #157 review), so each entry below is
+   a compound whose closed spelling means exactly the same thing. When the
+   script writes one with a hyphen it is folded to its closed form on both
+   sides, so the transcript's "mealtime" or "meal time" matches it.
+   Arbitrary neighbours are never joined: "a febrile" must not pass as
+   "afebrile". Numbers are never joined. Used by both the word check and
+   the similarity score. */
+export const COMPOUND_EQUIVALENTS = new Set([
+  "meal-time", "iso-osmolar", "non-blanchable", "non-intact", "non-smoker",
+  "pre-load", "after-load", "follow-up", "check-up",
+]);
+function scriptCompounds(script) {
+  /* pair (in the compared, normalised form) → the canonical token: the
+     JOINED spelling, normalised as one word, so "follow-ups" folds to the
+     same token as "followups" */
+  const pairs = new Map();
+  for (const m of String(script).toLowerCase().matchAll(/\b([a-z]{2,})-([a-z]{2,})\b/g)) {
+    const singular = `${m[1]}-${m[2].replace(/s$/, "")}`;
+    if (!COMPOUND_EQUIVALENTS.has(`${m[1]}-${m[2]}`) && !COMPOUND_EQUIVALENTS.has(singular)) continue;
+    const l = speechTokens(m[1]).at(-1), r = speechTokens(m[2])[0], whole = speechTokens(m[1] + m[2]);
+    if (/^[a-z]+$/.test(l ?? "") && /^[a-z]+$/.test(r ?? "") && whole.length === 1) pairs.set(`${l} ${r}`, whole[0]);
+  }
+  return pairs;
+}
+function foldCompounds(tokens, pairs) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const joined = pairs.get(`${tokens[i]} ${tokens[i + 1]}`);
+    if (joined) { out.push(joined); i++; } else out.push(tokens[i]);
+  }
+  return out;
+}
+const compared = (script, transcript) => {
+  const pairs = scriptCompounds(script);
+  return [foldCompounds(speechTokens(script), pairs), foldCompounds(speechTokens(transcript), pairs)];
+};
 export function wordMismatch(script, transcript) {
-  const a = speechTokens(script), b = speechTokens(transcript);
+  const [a, b] = compared(script, transcript);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if (a[i] !== b[i]) return { at: i, expected: a[i] ?? "(nothing)", heard: b[i] ?? "(nothing)", context: a.slice(Math.max(0, i - 3), i + 3).join(" ") };
   }
@@ -275,7 +322,7 @@ export function criticalMismatch(script, transcript) {
 /* A clip ships only if every word matches (above) and the overall
    similarity is high. Bump QA_VERSION whenever this rule gets stricter:
    clips approved by an older rule are re-checked, never grandfathered. */
-export const QA_VERSION = 14;
+export const QA_VERSION = 15;
 export function audioCheck(script, transcript) {
   const similarity = speechSimilarity(script, transcript);
   const mismatch = wordMismatch(script, transcript);

@@ -31,9 +31,6 @@
       "datePublished": "2026-08-29",
       "dateModified": "2026-08-29",
       "author": {
-        "@id": "https://www.pulsern.app/#org"
-      },
-      "reviewedBy": {
         "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
       },
       "publisher": {
@@ -55,9 +52,10 @@
       "citation": [
         "https://www.nclex.com/test-plans.page",
         "https://www.nclex.com/next-generation-nclex.page",
-        "https://pubmed.ncbi.nlm.nih.gov/41122888/"
+        "https://pubmed.ncbi.nlm.nih.gov/41122888/",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6d9caaab-d874-4cf1-b9fe-408452a18998"
       ],
-      "identifier": "sha256:689cb2df200b88bc09713661b10902a9f12ba392e0c41bb33801a9c401611942",
+      "identifier": "sha256:995ae4bd17adb616c51a88466c6095cb3d61ae804823ce70d206e58e8e026de2",
       "sdPublisher": {
         "@id": "https://www.pulsern.app/#org"
       }
@@ -78,14 +76,49 @@
         "@id": "https://www.pulsern.app/#org"
       },
       "jobTitle": "Registered Nurse",
+      "description": "Registered nurse since 2020, licensed in Florida (multistate), with six years in cardiac, neurology and orthopedic nursing.",
+      "knowsAbout": [
+        "NCLEX-RN preparation",
+        "Cardiac nursing",
+        "Neurology nursing",
+        "Orthopedic nursing"
+      ],
       "sameAs": [
         "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
       ],
-      "hasCredential": {
-        "@type": "EducationalOccupationalCredential",
-        "credentialCategory": "Registered Nurse",
-        "recognizedBy": "Florida Board of Nursing"
-      }
+      "hasCredential": [
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "license",
+          "name": "Registered Nurse (multistate license)",
+          "recognizedBy": {
+            "@type": "GovernmentOrganization",
+            "name": "Florida Board of Nursing"
+          },
+          "url": "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthcareProviders/LicenseVerification?LicInd=648118&Procde=1701"
+        },
+        {
+          "@type": "EducationalOccupationalCredential",
+          "credentialCategory": "degree",
+          "name": "Associate degree in nursing",
+          "recognizedBy": {
+            "@type": "EducationalOrganization",
+            "name": "Carleen Health Institute of South Florida"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.pulsern.app/learn/nclex-prioritization-practice-questions/#page",
+      "url": "https://www.pulsern.app/learn/nclex-prioritization-practice-questions/",
+      "mainEntity": {
+        "@id": "https://www.pulsern.app/learn/nclex-prioritization-practice-questions/#article"
+      },
+      "reviewedBy": {
+        "@id": "https://www.pulsern.app/about/#sheldon-bennett-rn"
+      },
+      "lastReviewed": "2026-11-28"
     },
     {
       "@type": "BreadcrumbList",
@@ -155,6 +188,8 @@
   ul, ol { padding-left:22px; margin-bottom:12px; }
   a { color:var(--teal); }
   .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .hubnav { margin-bottom:18px; font-size:14px; font-weight:600; }
+  .hubnav a { text-decoration:none; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:14px; }
   .back { display:inline-block; margin-bottom:14px; font-weight:600; text-decoration:none; }
   .meta { color:var(--muted); font-size:13px; margin-bottom:16px; }
@@ -188,7 +223,7 @@
 <a class="back" href="/learn/">&larr; All guides</a>
 <article>
 <h1>NCLEX prioritization practice questions</h1>
-<p class="meta">Practice questions &middot; published <time datetime="2026-08-29">2026-08-29</time> &middot; clinically reviewed <time datetime="2026-08-29">2026-08-29</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
+<p class="meta">Practice questions &middot; Published <time datetime="2026-08-29">Aug 29, 2026</time> &middot; clinically reviewed <time datetime="2026-11-28">Nov 28, 2026</time> by <a href="/about/#sheldon-bennett-rn">Sheldon Bennett, RN</a></p>
 
 <div class="card">
 <p>Prioritization is not solved by one slogan. For each example, identify the task, screen for an established emergency, compare meaningful changes and time sensitivity, choose the first safe action, and identify what response must be evaluated. Commit before opening the rationale.</p>
@@ -202,12 +237,12 @@
 <h2 id="priority-q1">Question 1: Established cardiac arrest</h2>
 <p>A hospitalized adult is unresponsive, is not breathing normally, and has no definite pulse. Which action takes priority?</p>
 <ol class="options" type="A">
-  <li>Activate the emergency response and begin high-quality CPR while an AED/defibrillator is obtained.</li>
+  <li>Activate the emergency response and begin high-quality CPR while an AED or defibrillator is obtained.</li>
   <li>Complete a full pain assessment.</li>
   <li>Review the admission medication list before intervening.</li>
   <li>Wait for the primary provider to arrive before starting resuscitation.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> The scenario already establishes cardiac arrest. Current adult basic-life-support guidance prioritizes recognition, emergency-response activation, high-quality CPR, and AED use. Nonessential assessment and record review must not delay the defined emergency response.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> The scenario already establishes cardiac arrest. Current adult basic life support (BLS) guidance prioritizes recognition, activation of the emergency response, high-quality CPR, and AED use. Nonessential assessment and record review must not delay the defined emergency response.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q2">
@@ -219,54 +254,54 @@
   <li>A client awaiting routine discharge instructions</li>
   <li>A client with a documented chronic finding unchanged from baseline</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> A sudden neurologic change is new, potentially time-sensitive, and carries a greater consequence of delay than stable or routine needs. “Chronic” and “expected” are context, not automatic proof of safety; the decisive comparison here is the abrupt change.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> A sudden neurologic change is new, potentially time-sensitive, and carries a greater consequence of delay than stable or routine needs. “Chronic” and “unchanged from baseline” are context, not automatic proof of safety; the decisive comparison here is the abrupt change.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q3">
 <h2 id="priority-q3">Question 3: Assessment versus action</h2>
-<p>Which principle best determines whether the nurse should assess again or act first?</p>
+<p>Four updates arrive at once. Which client should the nurse see first?</p>
 <ol class="options" type="A">
-  <li>Assessment must always precede every intervention.</li>
-  <li>Action is always preferred because reassessment wastes time.</li>
-  <li>Assess when material information is missing; act when the scenario already establishes the emergency and defined response.</li>
-  <li>Choose whichever option appears first in the answer list.</li>
+  <li>A client 2 days after hip arthroplasty who rates pain 6 of 10 and is due for a scheduled analgesic.</li>
+  <li>A client with COPD whose oxygen saturation is 89% on 2 L/min, within the documented baseline of 88% to 92%.</li>
+  <li>A client 1 day after thyroidectomy who reports new difficulty swallowing and a feeling of tightness in the neck.</li>
+  <li>A client with type 2 diabetes whose point-of-care glucose before lunch is 210 mg/dL.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: C.</b> Another assessment is useful when it could change the immediate safe action. When the stem already establishes an emergency with a defined response, nonessential reassessment delays care. The requested task and supplied evidence control the sequence.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: C.</b> New dysphagia and neck tightness after thyroidectomy can signal a hematoma compressing the airway. That is a time-sensitive threat to breathing. The other findings are expected, at baseline, or routine.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q4">
 <h2 id="priority-q4">Question 4: Using Maslow safely</h2>
-<p>When is Maslow’s hierarchy most defensible in an NCLEX prioritization item?</p>
+<p>None of these clients has an airway, breathing or circulation problem. Which need should the nurse address first?</p>
 <ol class="options" type="A">
-  <li>As a limited tie-breaker after immediate safety, urgency, and time sensitivity have been compared</li>
-  <li>As a rule that overrides a current emergency algorithm</li>
-  <li>As proof that every psychosocial concern can wait indefinitely</li>
-  <li>As a substitute for reading the clinical findings</li>
+  <li>A client asking how the hospital bill will be paid after discharge.</li>
+  <li>A client on fall precautions who is unsteady and trying to walk to the bathroom alone.</li>
+  <li>A client asking for help with a bed bath before visitors arrive.</li>
+  <li>A client who wants to talk about a new diagnosis.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> Maslow may organize otherwise comparable needs, but it does not override emergency protocols, immediate safety threats, or the actual cues in the stem. Use it only after higher-risk differences have been resolved.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> With no physiological emergency, physical safety comes next. An unsteady client walking alone is at immediate risk of a fall. The others are real needs that can wait a few minutes.</p></details>
 </section>
 
 <section class="question" aria-labelledby="priority-q5">
 <h2 id="priority-q5">Question 5: Evaluation after action</h2>
-<p>After the nurse completes the priority intervention, what is the next reasoning obligation?</p>
+<p>A client with heart failure and crackles received IV furosemide 1 hour ago. Which finding best shows the treatment is working?</p>
 <ol class="options" type="A">
-  <li>Assume the intervention worked because it was the best answer.</li>
-  <li>Evaluate the relevant patient response and revise or escalate when the expected outcome is not achieved.</li>
-  <li>Begin an unrelated task before checking the response.</li>
-  <li>Document success before reassessment.</li>
+  <li>Crackles are now heard only at the bases, and oxygen saturation rose from 90% to 95% on the same oxygen.</li>
+  <li>Serum potassium is 3.6 mEq/L.</li>
+  <li>Blood pressure changed from 138/82 to 124/76 mm Hg.</li>
+  <li>The client voided once.</li>
 </ol>
-<details><summary>Show answer and rationale</summary><p><b>Answer: B.</b> Clinical judgment continues through evaluating outcomes. The nurse reassesses the response that matters, compares it with the expected result, and escalates or revises the plan when the client does not improve.</p></details>
+<details><summary>Show answer and rationale</summary><p><b>Answer: A.</b> The goal of the diuretic here is to relieve fluid overload in the lungs, so the respiratory findings show the effect. Potassium is a safety check, the blood pressure change is not the target, and one void says nothing about volume.</p></details>
 </section>
 </div>
-<div class="cta"><p><b>Want the complete free set?</b> <a href="/free-nclex-practice-test/">Open all 20 free NCLEX-RN practice questions</a> across pharmacology, prioritization, dosage calculations, and NGN bow-tie items.</p></div>
+<div class="cta"><p><b>Want the complete free set?</b> <a href="/free-nclex-practice-test/">Open all 20 free NCLEX-RN practice questions</a> across pharmacology, prioritization, dosage calculation, and NGN bow-tie items.</p></div>
 <div class="card"><h2 style="margin-top:0">Common questions</h2><h3>Do ABCs always decide the first NCLEX action?</h3><p>No. ABCs help screen for immediate physiologic threats, but a specific emergency algorithm, supplied findings, requested task, and consequence of delay determine the defensible sequence.</p><h3>Does chronic always mean low priority?</h3><p>No. Chronic describes context. Compare the current severity, trend, associated cues, baseline, and consequence of delay.</p><h3>Should the nurse always assess before acting?</h3><p>Assess when important information is missing or ambiguous. When the scenario already establishes an emergency and its immediate response, begin that response and evaluate it.</p></div>
 <div class="card">
   <h2 style="margin-top:0">Sources and further reading</h2>
-  <ul><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing); evidence locator: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029; source updated <time datetime="2026-04-01">2026-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing); evidence locator: NGN Project and Clinical Judgment Measurement Model sections; source updated <time datetime="2023-04-01">2023-04-01</time>; accessed <time datetime="2026-08-26">2026-08-26</time></li><li id="source-aha-2025-adult-basic-life-support"><a href="https://pubmed.ncbi.nlm.nih.gov/41122888/" rel="external noopener">Part 7: Adult Basic Life Support — 2025 AHA Guidelines</a> (American Heart Association via PubMed); evidence locator: Abstract — recognition of cardiac arrest, emergency-response activation, CPR, AED use, respiratory arrest, and foreign-body airway obstruction; PMID 41122888; source updated <time datetime="2025-10-21">2025-10-21</time>; accessed <time datetime="2026-08-27">2026-08-27</time></li></ul>
+  <ul><li id="source-ncsbn-2026-rn-test-plan"><a href="https://www.nclex.com/test-plans.page" rel="external noopener">NCSBN — 2026 RN Test Plan</a> (National Council of State Boards of Nursing). Section: 2026 RN Test Plan; effective April 1, 2026–March 31, 2029. Updated <time datetime="2026-04-01">Apr 1, 2026</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li><li id="source-ncsbn-next-generation-nclex"><a href="https://www.nclex.com/next-generation-nclex.page" rel="external noopener">NCSBN — Next Generation NCLEX</a> (National Council of State Boards of Nursing). Section: NGN Project and Clinical Judgment Measurement Model sections. Updated <time datetime="2023-04-01">Apr 1, 2023</time>. Accessed <time datetime="2026-08-26">Aug 26, 2026</time>.</li><li id="source-aha-2025-adult-basic-life-support"><a href="https://pubmed.ncbi.nlm.nih.gov/41122888/" rel="external noopener">Part 7: Adult Basic Life Support — 2025 AHA Guidelines</a> (American Heart Association via PubMed). Section: Abstract — recognition of cardiac arrest, emergency-response activation, CPR, AED use, respiratory arrest, and foreign-body airway obstruction; PMID 41122888. Updated <time datetime="2025-10-21">Oct 21, 2025</time>. Accessed <time datetime="2026-08-27">Aug 27, 2026</time>.</li><li id="source-dailymed-furosemide-injection-2025"><a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6d9caaab-d874-4cf1-b9fe-408452a18998" rel="external noopener">Furosemide Injection Prescribing Information</a> (DailyMed, U.S. National Library of Medicine). Section: Indications and Usage 1.1 — edema associated with heart failure; 1.2 — adjunctive therapy in acute pulmonary edema. Updated <time datetime="2025-10-31">Oct 31, 2025</time>. Accessed <time datetime="2026-11-28">Nov 28, 2026</time>.</li></ul>
 </div>
 <div class="cta">
-  <p><b>Practice this for real.</b> PulseRN interleaves prioritization across client-needs categories so you compare urgency in context.</p>
-  <p><a href="/">Start studying on PulseRN &rarr;</a></p>
+  <p><b>Try 20 free questions.</b> PulseRN interleaves prioritization across client-needs categories so you compare urgency in context.</p>
+  <p><a href="/free-nclex-practice-test/">Try 20 free NCLEX-RN questions &rarr;</a></p>
 </div>
 
 <div class="card">
@@ -276,6 +311,6 @@
 </article>
 </main>
 
-<footer><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
+<footer><p class="foot">Readiness self-assessments are graded more strictly than the NCLEX: a multi-part question counts only when every part is right, whereas the NCLEX can give partial credit.</p><p class="foot">Educational exam preparation only, not medical advice or a clinical reference. Always follow your own institution's policies and your instructors' guidance. NCLEX&reg; is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. <a href="/legal/">Terms, Privacy, and Disclaimer</a> &middot; <a href="/about/">About</a> &middot; <a href="/editorial-policy/">Editorial policy</a></p></footer>
 </body>
 </html>
