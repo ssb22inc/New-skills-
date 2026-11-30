@@ -37,7 +37,12 @@ async function check(id: string, fn: () => Promise<{ pass: boolean; observed: st
   try {
     return { id, ...(await fn()) };
   } catch (e) {
-    return { id, pass: false, observed: `threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}` };
+    // The network-level cause (2026-11-30: ClickHouse answered only "fetch
+    // failed", which cannot tell an unknown host from a refused or timed-out
+    // connection). A code, never a message that could echo a value.
+    const cause = (e as { cause?: { code?: unknown } })?.cause?.code;
+    const code = typeof cause === "string" && /^[A-Z][A-Z0-9_]{1,40}$/.test(cause) ? ` (${cause})` : "";
+    return { id, pass: false, observed: `threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}${code}` };
   }
 }
 
@@ -48,6 +53,7 @@ describe("live services (fullburn environment)", () => {
     const lfHost = env("LANGFUSE_HOST").replace(/\/+$/, "");
     const lfAuth = `Basic ${Buffer.from(`${env("LANGFUSE_PUBLIC_KEY")}:${env("LANGFUSE_SECRET_KEY")}`).toString("base64")}`;
     const observations: Obs[] = [];
+    const diagnostics: { name: string; observed: string }[] = [];
 
     observations.push(
       await check("cloudflare-token", async () => {
@@ -126,6 +132,14 @@ describe("live services (fullburn environment)", () => {
       await check("clickhouse-query", async () => {
         const url = env("CLICKHOUSE_URL");
         if (!url) return { pass: false, observed: "CLICKHOUSE_URL is not set" };
+        // Its shape only — scheme, port and whether it is a ClickHouse Cloud
+        // host — so a wrong address can be told from a blocked one.
+        try {
+          const u = new URL(url);
+          diagnostics.push({ name: "clickhouse url shape", observed: `${u.protocol} port ${u.port || "default"}; ClickHouse Cloud host: ${/\.clickhouse\.cloud$/.test(u.hostname)}` });
+        } catch {
+          diagnostics.push({ name: "clickhouse url shape", observed: "CLICKHOUSE_URL is not a URL" });
+        }
         const r = await fetch(url, {
           method: "POST",
           headers: { authorization: `Basic ${Buffer.from(`${env("CLICKHOUSE_USER")}:${env("CLICKHOUSE_PASSWORD")}`).toString("base64")}` },
@@ -171,7 +185,6 @@ describe("live services (fullburn environment)", () => {
 
     // DIAGNOSTICS (informational): which gateway route do the account's
     // Unified Billing credits accept? Each is a 5-token call.
-    const diagnostics: { name: string; observed: string }[] = [];
     const probe = async (name: string, url: string, headers: Record<string, string>, model: string) => {
       try {
         const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: "user", content: "Reply with OK." }] }) });
