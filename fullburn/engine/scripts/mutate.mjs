@@ -1467,6 +1467,12 @@ const MUTATIONS = [
   ["VW-04 the vault Worker has no public surface", "engine/src/vault-worker.ts",
     "    return new Response(\"not found\", { status: 404 });",
     "    return new Response(\"vault\", { status: 200 });"],
+  ["VD-07 a 201 Created counts as success", "engine/scripts/vault-deploy-lib.mjs",
+    "status >= 200 && status < 300 && body?.success !== false;",
+    "status === 200 && body?.success !== false;"],
+  ["VD-08 a success:false body is a failure", "engine/scripts/vault-deploy-lib.mjs",
+    "status >= 200 && status < 300 && body?.success !== false;",
+    "status >= 200 && status < 300;"],
   // ---- done reads the attested live report (2026-10-23) ----
   ["DN-LIVE-01 a live report from another tree does not count", "engine/scripts/done-lib.mjs",
     "  if (live.tree !== tree) return { status: \"FAIL\",",

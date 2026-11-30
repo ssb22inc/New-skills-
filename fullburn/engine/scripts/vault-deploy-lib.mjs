@@ -50,6 +50,14 @@ export function vaultMetadata({ compatibilityDate, compatibilityFlags, migration
   return migrations ? { ...meta, migrations } : meta;
 }
 
+/** Did a Cloudflare API call succeed? Any 2xx with no `success: false`:
+ * creating a secret answers 201 Created, and treating only 200 as success
+ * stopped the first real deploy (2026-11-30) after the KEK was stored and
+ * before the cron and the workers.dev switch-off ran. */
+export function cfSucceeded(status, body) {
+  return Number.isInteger(status) && status >= 200 && status < 300 && body?.success !== false;
+}
+
 /** Mint a KEK only when the script has none. Never when one exists: a second
  * KEK would replace the first and orphan every record sealed under it. */
 export function kekNeeded(bindings) {

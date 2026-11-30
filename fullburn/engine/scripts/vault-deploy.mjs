@@ -12,7 +12,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { vaultDeployedVerdict } from "./live-lib.mjs";
-import { VAULT_CRON, VAULT_SCRIPT, kekNeeded, migrationFor, vaultBundleRefusal, vaultMetadata } from "./vault-deploy-lib.mjs";
+import { VAULT_CRON, VAULT_SCRIPT, cfSucceeded, kekNeeded, migrationFor, vaultBundleRefusal, vaultMetadata } from "./vault-deploy-lib.mjs";
 
 const WS = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -62,7 +62,7 @@ async function main(argv) {
   for (const v of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]) if (!process.env[v]) fail(`${v} is not set`);
 
   const list = await cf(`/workers/scripts`);
-  if (list.status !== 200) fail(`could not list the account's Workers: HTTP ${list.status} ${errs(list)}`);
+  if (!cfSucceeded(list.status, list.body)) fail(`could not list the account's Workers: HTTP ${list.status} ${errs(list)}`);
   const existing = (list.body?.result ?? []).find((s) => s?.id === VAULT_SCRIPT) ?? null;
   const m = migrationFor(existing);
   if (m.refusal) fail(m.refusal);
@@ -71,22 +71,22 @@ async function main(argv) {
   form.append("metadata", new Blob([JSON.stringify(vaultMetadata({ compatibilityDate, compatibilityFlags, migrations: m.migrations }))], { type: "application/json" }));
   form.append("worker.js", new Blob([text], { type: "application/javascript+module" }), "worker.js");
   const up = await cf(`/workers/scripts/${VAULT_SCRIPT}`, { method: "PUT", body: form });
-  if (up.status !== 200 || up.body?.success !== true) fail(`upload refused: HTTP ${up.status} ${errs(up)}`);
+  if (!cfSucceeded(up.status, up.body)) fail(`upload refused: HTTP ${up.status} ${errs(up)}`);
 
   const settings = await cf(`/workers/scripts/${VAULT_SCRIPT}/settings`);
-  if (settings.status !== 200) fail(`could not read the vault's settings: HTTP ${settings.status} ${errs(settings)}`);
+  if (!cfSucceeded(settings.status, settings.body)) fail(`could not read the vault's settings: HTTP ${settings.status} ${errs(settings)}`);
   if (kekNeeded(settings.body?.result?.bindings)) {
     // 32 random bytes from the runtime's CSPRNG, sent once, printed never.
     const kek = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
     const put = await cf(`/workers/scripts/${VAULT_SCRIPT}/secrets`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "VAULT_KEK", text: kek, type: "secret_text" }) });
-    if (put.status !== 200 || put.body?.success !== true) fail(`could not store the KEK secret: HTTP ${put.status} ${errs(put)}`);
+    if (!cfSucceeded(put.status, put.body)) fail(`could not store the KEK secret: HTTP ${put.status} ${errs(put)}`);
     console.log("vault: minted a new KEK (first deploy)");
   }
 
   const sch = await cf(`/workers/scripts/${VAULT_SCRIPT}/schedules`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify([{ cron: VAULT_CRON }]) });
-  if (sch.status !== 200) fail(`could not set the cron: HTTP ${sch.status} ${errs(sch)}`);
+  if (!cfSucceeded(sch.status, sch.body)) fail(`could not set the cron: HTTP ${sch.status} ${errs(sch)}`);
   const sub = await cf(`/workers/scripts/${VAULT_SCRIPT}/subdomain`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: false, previews_enabled: false }) });
-  if (sub.status !== 200) fail(`could not turn the workers.dev address off: HTTP ${sub.status} ${errs(sub)}`);
+  if (!cfSucceeded(sub.status, sub.body)) fail(`could not turn the workers.dev address off: HTTP ${sub.status} ${errs(sub)}`);
 
   // Read everything back and judge it the way the live check will.
   const [s2, sch2, sub2] = await Promise.all([cf(`/workers/scripts/${VAULT_SCRIPT}/settings`), cf(`/workers/scripts/${VAULT_SCRIPT}/schedules`), cf(`/workers/scripts/${VAULT_SCRIPT}/subdomain`)]);

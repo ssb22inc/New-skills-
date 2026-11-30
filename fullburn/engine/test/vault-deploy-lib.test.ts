@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
-import { VAULT_CRON, VAULT_SCRIPT, kekNeeded, migrationFor, vaultBundleRefusal, vaultMetadata } from "../scripts/vault-deploy-lib.mjs";
+import { VAULT_CRON, VAULT_SCRIPT, cfSucceeded, kekNeeded, migrationFor, vaultBundleRefusal, vaultMetadata } from "../scripts/vault-deploy-lib.mjs";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
 import { vaultDeployedVerdict } from "../scripts/live-lib.mjs";
 
@@ -32,6 +32,16 @@ describe("vault publisher decisions", () => {
     expect(kekNeeded([])).toBe(true);
     expect(kekNeeded([{ name: "VAULT_KEK", type: "secret_text" }])).toBe(false);
     expect(VAULT_CRON).toMatch(/^\S+ \S+ \S+ \S+ \S+$/);
+  });
+});
+
+describe("a Cloudflare API call's success (2026-11-30: a 201 stopped the first deploy)", () => {
+  it("any 2xx without success:false is success; anything else is not", () => {
+    expect(cfSucceeded(200, { success: true })).toBe(true);
+    expect(cfSucceeded(201, { success: true })).toBe(true);
+    expect(cfSucceeded(201, {})).toBe(true);
+    expect(cfSucceeded(200, { success: false })).toBe(false);
+    for (const s of [199, 300, 404, 500, 0, NaN]) expect(cfSucceeded(s, {}), String(s)).toBe(false);
   });
 });
 
