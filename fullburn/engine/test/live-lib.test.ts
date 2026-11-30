@@ -17,7 +17,7 @@ describe("live check decisions", () => {
     oneFails[1] = { ...oneFails[1]!, pass: false, observed: "HTTP 401" };
     expect(liveVerdict(oneFails)).toEqual({ ok: false, failing: [`${oneFails[1]!.id}: HTTP 401`] });
     expect(liveVerdict(undefined).ok).toBe(false);
-    expect((LIVE_CHECKS as { id: string }[]).map((c) => c.id)).toEqual(["cloudflare-token", "gateway-hello-world", "langfuse-trace", "clickhouse-query", "airbyte-token"]);
+    expect((LIVE_CHECKS as { id: string }[]).map((c) => c.id)).toEqual(["cloudflare-token", "gateway-hello-world", "langfuse-trace", "clickhouse-query", "airbyte-token", "vault-deployed"]);
   });
 
   it("no secret reaches the report, in plain, URL-encoded or base64 form", () => {

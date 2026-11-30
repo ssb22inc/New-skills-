@@ -277,6 +277,6 @@ describe("live-backed requirements (2026-10-23): AC1-live and D-warehouse read t
     const noAirbyte = { ...ok, live: { ...ok.live, rows: rows.filter((r) => r.id !== "airbyte-token") } };
     expect(liveRequirementCondition("D-warehouse", noAirbyte).observed).toContain("airbyte-token did not pass");
     expect(liveRequirementCondition("D-name", ok).status).toBe("FAIL");
-    expect(Object.keys(LIVE_BACKED).sort()).toEqual(["AC1-live", "D-warehouse"]);
+    expect(Object.keys(LIVE_BACKED).sort()).toEqual(["AC1-live", "D-vault-live", "D-warehouse"]);
   });
 });

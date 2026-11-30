@@ -2504,6 +2504,12 @@ const RUNNER_BINDINGS: readonly RunnerBinding[] = [
     literalsDisclosed: [{ name: "SCRIPT", why: "the name of the existing Worker the user named; data" }],
   },
   {
+    // The vault publisher (fullburn-vault.yml, H7, 2026-10-24).
+    runner: "engine/scripts/vault-deploy.mjs",
+    decisions: ["./vault-deploy-lib.mjs", "./live-lib.mjs"],
+    provenBy: ["engine/test/vault-deploy-lib.test.ts"],
+  },
+  {
     runner: "engine/test/drill/harness-interrupt.drill.ts",
     decisions: ["../post-signal-writes.ts"],
     provenBy: ["engine/test/post-signal-writes.test.ts"],

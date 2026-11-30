@@ -20,7 +20,7 @@ import { FrozenCapsSpendMeter } from "../../src/spend-meter.ts";
 import { TraceContext } from "../../src/tracing.ts";
 import { MemoryVaultBackend, vaultForClient } from "../../src/vault.ts";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
-import { liveReportName, liveVerdict, renderLiveReport } from "../../scripts/live-lib.mjs";
+import { VAULT_SCRIPT, liveReportName, liveVerdict, renderLiveReport, vaultDeployedVerdict } from "../../scripts/live-lib.mjs";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
 import { VERIFIED_TREE_SCOPE } from "../../scripts/gate-lib.mjs";
 
@@ -148,6 +148,24 @@ describe("live services (fullburn environment)", () => {
         return r.status === 200 && typeof body.access_token === "string" && body.access_token.length > 0
           ? { pass: true, observed: "access token issued" }
           : { pass: false, observed: `HTTP ${r.status}` };
+      }),
+    );
+
+    // D-vault-live (H7): the deployed vault, as the account's API reports it.
+    // Read-only; the verdict is live-lib's.
+    observations.push(
+      await check("vault-deployed", async () => {
+        const token = env("CLOUDFLARE_API_TOKEN");
+        if (!account || !token) return { pass: false, observed: "CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not set" };
+        const cf = async (path: string) => {
+          const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/workers/scripts/${VAULT_SCRIPT}/${path}`, { headers: { authorization: `Bearer ${token}` } });
+          return { status: r.status, body: (await r.json().catch(() => ({}))) as { result?: Record<string, unknown> } };
+        };
+        const [settings, schedules, sub] = await Promise.all([cf("settings"), cf("schedules"), cf("subdomain")]);
+        if (settings.status === 404) return { pass: false, observed: `the ${VAULT_SCRIPT} Worker does not exist — run fullburn-vault.yml` };
+        if (settings.status !== 200) return { pass: false, observed: `could not read the ${VAULT_SCRIPT} Worker: HTTP ${settings.status}` };
+        const v = vaultDeployedVerdict({ bindings: settings.body.result?.["bindings"], schedules: schedules.body.result?.["schedules"], workersDev: sub.body.result?.["enabled"] });
+        return { pass: v.ok, observed: v.observed };
       }),
     );
 

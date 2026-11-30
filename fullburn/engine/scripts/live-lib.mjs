@@ -19,6 +19,7 @@ export const LIVE_CHECKS = Object.freeze([
   Object.freeze({ id: "langfuse-trace", what: "AC1: that call's trace is readable back from the real Langfuse project" }),
   Object.freeze({ id: "clickhouse-query", what: "the ClickHouse service answers SELECT 1 over HTTPS" }),
   Object.freeze({ id: "airbyte-token", what: "Airbyte issues an access token for the configured application" }),
+  Object.freeze({ id: "vault-deployed", what: "D-vault-live: the fullburn-vault Worker holds its KEK as a secret, a Durable Object store and a cron, with no public address" }),
 ]);
 
 /** Every check must be observed exactly once and PASS; anything missing,
@@ -116,4 +117,25 @@ export function pickLiveReportForTree(names, tree) {
   const re = new RegExp(`^LIVE_CHECK_phase\\d+_${String(tree).slice(0, 12)}_(\\d{8}T\\d{6}Z)\\.md$`);
   const hits = (names ?? []).filter((n) => re.test(n)).sort((a, b) => a.slice(-19).localeCompare(b.slice(-19)));
   return hits.length > 0 ? hits[hits.length - 1] : null;
+}
+
+/** THE DEPLOYED VAULT, AS CLOUDFLARE REPORTS IT (H7, 2026-10-24). Read from
+ * the account's API — the Worker's settings (bindings), its schedules and its
+ * workers.dev state — and passed only on positive evidence of all four:
+ * `VAULT_KEK` as a SECRET (a plain-text binding would put the key in the
+ * dashboard), `VAULT_STORE` bound to the `VaultStoreDO` class, at least one
+ * cron, and the workers.dev address OFF. Used by the vault publisher after it
+ * deploys and by the live check's `vault-deployed` row. */
+export const VAULT_SCRIPT = "fullburn-vault";
+export function vaultDeployedVerdict({ bindings, schedules, workersDev }) {
+  const list = Array.isArray(bindings) ? bindings : [];
+  const missing = [];
+  if (!list.some((b) => b?.name === "VAULT_KEK" && b?.type === "secret_text")) missing.push("VAULT_KEK is not a secret binding");
+  if (!list.some((b) => b?.name === "VAULT_STORE" && b?.type === "durable_object_namespace" && b?.class_name === "VaultStoreDO")) missing.push("VAULT_STORE is not bound to the VaultStoreDO Durable Object");
+  const crons = (Array.isArray(schedules) ? schedules : []).map((x) => x?.cron).filter((c) => typeof c === "string" && c.length > 0);
+  if (crons.length === 0) missing.push("no cron trigger");
+  if (workersDev !== false) missing.push("the workers.dev address is not off");
+  return missing.length === 0
+    ? { ok: true, observed: `secret VAULT_KEK, Durable Object VAULT_STORE (VaultStoreDO), cron ${crons.join(", ")}, workers.dev off` }
+    : { ok: false, observed: missing.join("; ") };
 }
