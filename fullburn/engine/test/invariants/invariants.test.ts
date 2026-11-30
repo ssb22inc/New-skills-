@@ -1524,8 +1524,14 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
     const channelsMod = await import("@fullburn/config/channels");
     const recordedMod = await import("../../src/transport-brand.ts");
     // @ts-expect-error — plain .mjs module, typed loosely on purpose
+    const liveLibMod = await import("../../scripts/live-lib.mjs");
+    // @ts-expect-error — plain .mjs module, typed loosely on purpose
+    const vaultDeployLib = await import("../../scripts/vault-deploy-lib.mjs");
+    // @ts-expect-error — plain .mjs module, typed loosely on purpose
     const previewLib = await import("../../scripts/preview-lib.mjs");
     const demo = await import("../../src/preview/demo-engine.ts");
+    // @ts-expect-error — plain .mjs module, typed loosely on purpose
+    const liveLib = await import("../../scripts/live-lib.mjs");
 
     const clients = Object.keys(CAPS_TABLE);
     const ledgerSrc = readFileSync(new URL("../../src/spend-ledger.ts", import.meta.url), "utf8");
@@ -1953,6 +1959,21 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
         },
       },
       {
+        row: "L81",
+        claim: "AC1-live and D-warehouse pass only on an attested PASS live report at this tree whose own checks passed; a report at another tree is never picked",
+        holds: () => {
+          const tree = "e".repeat(40);
+          const rows = ["gateway-hello-world", "langfuse-trace", "clickhouse-query", "airbyte-token"].map((id) => ({ id, status: "PASS" }));
+          const ok = { file: "f", live: { verdict: "PASS", tree, rows }, tree, provenance: { ok: true, reason: "r" } };
+          return (
+            doneLib.liveRequirementCondition("AC1-live", ok).status === "PASS" &&
+            doneLib.liveRequirementCondition("AC1-live", { ...ok, provenance: { ok: false, reason: "x" } }).status === "FAIL" &&
+            doneLib.liveRequirementCondition("D-warehouse", { ...ok, live: { ...ok.live, tree: "f".repeat(40) } }).status === "FAIL" &&
+            liveLib.pickLiveReportForTree([`LIVE_CHECK_phase0_${"f".repeat(12)}_20261023T000000Z.md`], tree) === null
+          );
+        },
+      },
+      {
         row: "L80",
         claim: "the demo refuses to launch before the steps are done, never scales an ad without a verified sale, and never plans spend above the cap",
         holds: () => {
@@ -1976,6 +1997,21 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
           previewLib.bundleRefusal(["engine/src/preview/auth.ts", "engine/src/gateway.ts"], "") !== null &&
           previewLib.existingBindingsRefusal([{ name: "VAULT", type: "durable_object_namespace" }]) !== null &&
           previewLib.servedPrivately(200).ok === false,
+      },
+      {
+        row: "L86",
+        claim: "the vault deploys only as a secret KEK + VaultStoreDO + cron + no public address, keeps secrets across redeploys, mints a KEK only when none exists, and D-vault-live is live-backed on that check",
+        holds: () => {
+          const good = { bindings: [{ name: "VAULT_KEK", type: "secret_text" }, { name: "VAULT_STORE", type: "durable_object_namespace", class_name: "VaultStoreDO" }], schedules: [{ cron: "17 3 * * *" }], workersDev: false };
+          return (
+            liveLibMod.vaultDeployedVerdict(good).ok === true &&
+            liveLibMod.vaultDeployedVerdict({ ...good, workersDev: true }).ok === false &&
+            liveLibMod.vaultDeployedVerdict({ ...good, bindings: [{ name: "VAULT_KEK", type: "plain_text" }, good.bindings[1]] }).ok === false &&
+            vaultDeployLib.vaultMetadata({ compatibilityDate: "d", compatibilityFlags: [], migrations: null }).keep_bindings.includes("secret_text") &&
+            vaultDeployLib.kekNeeded([{ name: "VAULT_KEK", type: "secret_text" }]) === false &&
+            JSON.stringify(doneLib.LIVE_BACKED["D-vault-live"]) === JSON.stringify(["vault-deployed"])
+          );
+        },
       },
       {
         row: "L66",
@@ -2429,9 +2465,10 @@ const RUNNER_BINDINGS: readonly RunnerBinding[] = [
     // DONE.md §3 — the completion checker. Every verdict it reaches is a
     // done-lib decision; the gate parsers it consults are gate-lib's.
     runner: "engine/scripts/done.mjs",
-    decisions: ["./done-lib.mjs", "./gate-lib.mjs", "./mutate-lib.mjs"],
+    decisions: ["./done-lib.mjs", "./gate-lib.mjs", "./mutate-lib.mjs", "./live-lib.mjs"],
     provenBy: [
       "engine/test/done-lib.test.ts",
+      "engine/test/live-lib.test.ts",
       "engine/test/gates.test.ts",
       "engine/test/locks-r7.test.ts",
       "engine/test/integration/done-cli.test.ts",
@@ -2484,6 +2521,12 @@ const RUNNER_BINDINGS: readonly RunnerBinding[] = [
     decisions: ["./preview-lib.mjs"],
     provenBy: ["engine/test/preview.test.ts"],
     literalsDisclosed: [{ name: "SCRIPT", why: "the name of the existing Worker the user named; data" }],
+  },
+  {
+    // The vault publisher (fullburn-vault.yml, H7, 2026-10-24).
+    runner: "engine/scripts/vault-deploy.mjs",
+    decisions: ["./vault-deploy-lib.mjs", "./live-lib.mjs"],
+    provenBy: ["engine/test/vault-deploy-lib.test.ts"],
   },
   {
     runner: "engine/test/drill/harness-interrupt.drill.ts",
