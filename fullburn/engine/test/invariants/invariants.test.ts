@@ -1524,6 +1524,10 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
     const channelsMod = await import("@fullburn/config/channels");
     const recordedMod = await import("../../src/transport-brand.ts");
     // @ts-expect-error — plain .mjs module, typed loosely on purpose
+    const liveLibMod = await import("../../scripts/live-lib.mjs");
+    // @ts-expect-error — plain .mjs module, typed loosely on purpose
+    const vaultDeployLib = await import("../../scripts/vault-deploy-lib.mjs");
+    // @ts-expect-error — plain .mjs module, typed loosely on purpose
     const previewLib = await import("../../scripts/preview-lib.mjs");
     const demo = await import("../../src/preview/demo-engine.ts");
     // @ts-expect-error — plain .mjs module, typed loosely on purpose
@@ -1993,6 +1997,21 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
           previewLib.bundleRefusal(["engine/src/preview/auth.ts", "engine/src/gateway.ts"], "") !== null &&
           previewLib.existingBindingsRefusal([{ name: "VAULT", type: "durable_object_namespace" }]) !== null &&
           previewLib.servedPrivately(200).ok === false,
+      },
+      {
+        row: "L86",
+        claim: "the vault deploys only as a secret KEK + VaultStoreDO + cron + no public address, keeps secrets across redeploys, mints a KEK only when none exists, and D-vault-live is live-backed on that check",
+        holds: () => {
+          const good = { bindings: [{ name: "VAULT_KEK", type: "secret_text" }, { name: "VAULT_STORE", type: "durable_object_namespace", class_name: "VaultStoreDO" }], schedules: [{ cron: "17 3 * * *" }], workersDev: false };
+          return (
+            liveLibMod.vaultDeployedVerdict(good).ok === true &&
+            liveLibMod.vaultDeployedVerdict({ ...good, workersDev: true }).ok === false &&
+            liveLibMod.vaultDeployedVerdict({ ...good, bindings: [{ name: "VAULT_KEK", type: "plain_text" }, good.bindings[1]] }).ok === false &&
+            vaultDeployLib.vaultMetadata({ compatibilityDate: "d", compatibilityFlags: [], migrations: null }).keep_bindings.includes("secret_text") &&
+            vaultDeployLib.kekNeeded([{ name: "VAULT_KEK", type: "secret_text" }]) === false &&
+            JSON.stringify(doneLib.LIVE_BACKED["D-vault-live"]) === JSON.stringify(["vault-deployed"])
+          );
+        },
       },
       {
         row: "L66",
