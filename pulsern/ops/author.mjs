@@ -12,9 +12,11 @@ export const AUTHOR_URL = `${SITE}/about/#sheldon-bennett-rn`;
 export const VERIFIED = REVIEWER?.verificationStatus === "verified" && /^https:\/\//.test(REVIEWER?.verificationUrl ?? "");
 export const AUTHOR_LABEL = VERIFIED ? `${REVIEWER.displayName}, ${REVIEWER.credential}` : REVIEWER.displayName;
 
-/* Visible one-line bio. Licensed since June 2020 per the state record. */
-export const AUTHOR_SENTENCE = "Sheldon has been a registered nurse since 2020. He is licensed in Florida (multistate) and has six years of cardiac, neurology and orthopedic nursing experience.";
-export const AUTHOR_BIO = "Registered nurse since 2020, licensed in Florida (multistate), with six years in cardiac, neurology and orthopedic nursing.";
+/* Visible one-line bio, kept short by owner instruction (2026-12-01): a
+   nursing degree, the license, the specialties, and that he reviews the
+   guides. No school name, no start year. */
+export const AUTHOR_SENTENCE = "He is a registered nurse with a nursing degree and six years in cardiac, neurology and orthopedic nursing, licensed in Florida (multistate).";
+export const AUTHOR_BIO = "Registered nurse with a nursing degree and six years in cardiac, neurology and orthopedic nursing, licensed in Florida (multistate).";
 export const LICENSE_LOOKUP_LABEL = "Florida Department of Health license lookup";
 
 export function personNode() {
@@ -43,8 +45,7 @@ export function personNode() {
       {
         "@type": "EducationalOccupationalCredential",
         credentialCategory: "degree",
-        name: "Associate degree in nursing",
-        recognizedBy: { "@type": "EducationalOrganization", name: "Carleen Health Institute of South Florida" },
+        name: "Nursing degree",
       },
     ],
   };

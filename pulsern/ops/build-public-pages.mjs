@@ -6,7 +6,7 @@ import { ON_PURPOSE } from "../src/on-purpose.js";
 import { PLANS, fmtUsd } from "../src/pricing.js";
 import { COMMERCIAL_PAGES, COMMERCIAL_SOURCES, commercialEvidence, relatedCommercial } from "./commercial-content.mjs";
 import { ATTRIBUTION_BOOT_TAG, writeAttributionBoot } from "./attribution-boot.mjs";
-import { personNode, AUTHOR_SENTENCE, LICENSE_LOOKUP_LABEL, displayDate } from "./author.mjs";
+import { personNode, AUTHOR_SENTENCE, AUTHOR_BIO, LICENSE_LOOKUP_LABEL } from "./author.mjs";
 
 const SITE = "https://www.pulsern.app";
 const AUTHOR = `${SITE}/about/#sheldon-bennett-rn`;
@@ -71,7 +71,7 @@ function notFoundPage() {
 /* /about/ is the author page every guide and schema node points to. It is
    built here so its Person data is the same object the guides use. */
 function aboutPage() {
-  const description = "Sheldon Bennett, RN, a Florida-licensed nurse since 2020, built PulseRN for NCLEX-RN prep. Check his license and see how content is reviewed.";
+  const description = "Sheldon Bennett, RN, a Florida-licensed registered nurse, built PulseRN for NCLEX-RN prep. Check his license and see how content is reviewed.";
   const lookup = REVIEW_LEDGER.reviewer.verificationUrl;
   const jsonld = {
     "@context": "https://schema.org",
@@ -85,9 +85,9 @@ function aboutPage() {
   <header class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="/">PulseRN</a><div class="links"><a href="/how-it-works/">How it works</a><a href="/learn/">Guides</a><a href="/pricing/">Pricing</a><a href="/app/sign-in">Sign in</a></div></nav></header>
   <main class="wrap"><div class="eyebrow">About</div><h1>About PulseRN</h1>
     <section class="card" id="sheldon-bennett-rn" aria-labelledby="founder"><h2 id="founder" style="margin-top:0">Sheldon Bennett, RN</h2>
-      <p><strong>Founder of PulseRN.</strong> ${esc(AUTHOR_SENTENCE)} He holds an associate degree in nursing.</p>
-      ${REVIEWER_VERIFIED ? `<p>License status is public record. <a href="${esc(lookup)}" rel="external noopener">Check his license on the ${LICENSE_LOOKUP_LABEL}</a>. Last checked ${esc(displayDate(REVIEW_LEDGER.reviewer.verifiedAt))}.</p>` : ""}
-      <p>Sheldon writes the public study guides and checks each one against its sources. Each guide shows its review status.</p></section>
+      <p><strong>Founder of PulseRN.</strong> ${esc(AUTHOR_BIO)}</p>
+      ${REVIEWER_VERIFIED ? `<p><a href="${esc(lookup)}" rel="external noopener">Check his license on the ${LICENSE_LOOKUP_LABEL}</a>.</p>` : ""}
+      <p>Sheldon reviews the public study guides.</p></section>
     <section><h2>Why I built it</h2><div class="card"><p>I'm a hospital RN, and I remember studying for the NCLEX between shifts. The tools I had were either a giant question bank or a lecture, and neither was built around how memory works.</p><p>PulseRN is for the nursing student fitting study around clinicals, work, and the rest of life. Every session starts with a question. What you miss comes back right before you'd forget it, and weak areas get extra reps until they aren't weak anymore.</p></div></section>
     <section><h2>How content is checked</h2><div class="card"><p>Practice questions, case studies, flashcards, and readiness items are built around NCSBN's published test plan. Each one passes automated quality checks before it goes live, covering the keyed answer, the distractors, the rationale, and any dosage math. AI assists with drafting items and with on-demand tutoring.</p><p>I own the product and can correct or remove any item. Report a problem under a question, and the report is saved for follow-up. Public study guides are a separate set: I review each one against its sources, and the review record is tied to the exact text of the page. The <a href="/editorial-policy/">editorial policy</a> has the details.</p></div></section>
     <section><h2>How scoring works</h2><div class="card"><p>${esc(GRADING_NOTE)} Practice questions use NCSBN-style partial credit. Your readiness score is an estimate built from your own answers, explained on the <a href="/methodology/">methodology</a> page.</p></div></section>

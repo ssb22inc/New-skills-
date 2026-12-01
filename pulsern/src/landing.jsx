@@ -14,7 +14,7 @@ const FEATURES = [
 ];
 
 export const FAQ = [
-  ["Who created PulseRN?", "Sheldon Bennett, RN, a Florida-licensed registered nurse since 2020 with experience in cardiac, neurology, and orthopedic nursing. He built the study loop around testing yourself, spaced review, and extra practice on weak areas, and he reviews every public guide."],
+  ["Who created PulseRN?", "Sheldon Bennett, RN, a registered nurse with a nursing degree, licensed in Florida (multistate). He built PulseRN and reviews the public study guides."],
   ["Does PulseRN use real NCLEX questions?", "No. Practice items are original and built around NCSBN's published test plan and item formats. PulseRN is not affiliated with or endorsed by NCSBN. NCLEX® is a registered trademark of NCSBN."],
   ["What does the readiness estimate tell me?", `Your readiness score comes from your own answers in PulseRN and tells you what to review next. It is an estimate, not a prediction of your exam result. ${GRADING_NOTE}`],
   ["How is the content checked?", "Practice questions, case studies, flashcards, and readiness items are built around the published test plan and pass automated quality checks before they go live. Public study guides are source-cited and approved by Sheldon Bennett, RN."],
@@ -30,7 +30,7 @@ const SAMPLES = [
 
 const WHY = [
   ["How memory works", "Every session starts with a question. What you miss comes back on a real calendar date, and adaptive practice stays with a weak area until it is no longer the weak one.", "/how-it-works/"],
-  ["Built and reviewed by an RN", "Sheldon Bennett, RN, licensed since 2020, built PulseRN and reviews every public study guide.", "/about/"],
+  ["Built and reviewed by an RN", "Sheldon Bennett, RN, built PulseRN and reviews the public study guides.", "/about/"],
   ["Start free", "A 7-day free pass opens the study library. No card needed. Paid plans keep that same library open for a longer window.", "/pricing/"],
   ["The method, in the open", "Read how retrieval practice, spaced repetition, adaptive questions, and the readiness estimate work.", "/methodology/"],
 ];
@@ -283,7 +283,7 @@ export default function LandingPage({ onSignIn, onStart }) {
               <p>You answer first. Missed items come back. Weak areas get extra reps. A Today round and a weekly plan are built around your exam date.</p>
               <div className="land-author" id="author">
                 <div className="land-avatar" aria-hidden="true">RN</div>
-                <div><strong>Sheldon Bennett, RN</strong><p>Registered nurse since 2020, with six years in cardiac, neurology, and orthopedic nursing. He built PulseRN and reviews every public guide. <a href="/about/#sheldon-bennett-rn">Check his license and how content is built.</a></p></div>
+                <div><strong>Sheldon Bennett, RN</strong><p>Registered nurse with a nursing degree and six years in cardiac, neurology and orthopedic nursing. He built PulseRN and reviews the public study guides. <a href="/about/#sheldon-bennett-rn">Check his license.</a></p></div>
               </div>
             </div>
             <div className="land-steps">
