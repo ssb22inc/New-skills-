@@ -378,13 +378,26 @@ describe("AI Tutor, on the real app at phone size", () => {
   it("drags like the old button and remembers its spot; keyboard arrows move it", async () => {
     const { ctx, page } = await openApp();
     try {
-      const before = await pill(page).boundingBox();
-      const from = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+      // wait until the pill has stopped moving (a slow runner is still gliding it into place)
+      let before = await pill(page).boundingBox();
+      for (let i = 0; i < 40; i++) {
+        await page.waitForTimeout(150);
+        const now = await pill(page).boundingBox();
+        const still = Math.abs(now.x - before.x) < 0.5 && Math.abs(now.y - before.y) < 0.5;
+        before = now;
+        if (still && i > 2) break;
+      }
+      // the pill may be tucked partly off screen on a long page: grab its on-screen part
+      const L = Math.max(before.x, 0), R = Math.min(before.x + before.width, 390), T = Math.max(before.y, 0), B = Math.min(before.y + before.height, 844);
+      const from = { x: (L + R) / 2, y: (T + B) / 2 };
+      expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".lab-fab") !== null, [from.x, from.y])).toBe(true);
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       await page.mouse.move(from.x - 90, from.y - 160, { steps: 12 });
       // follows the finger (poll: a slow runner paints the move a few frames late)
-      await page.waitForFunction((y0) => Math.abs(document.querySelector(".lab-fab").getBoundingClientRect().y - y0) > 100, before.y, { timeout: 5_000 });
+      await page.waitForFunction((y0) => Math.abs(document.querySelector(".lab-fab").getBoundingClientRect().y - y0) > 100, before.y, { timeout: 5_000 }).catch(async (e) => {
+        throw new Error(`pill did not follow the drag: before=${JSON.stringify(before)} now=${JSON.stringify(await pill(page).boundingBox())} class=${await pill(page).getAttribute("class")} ${e.message}`);
+      });
       expect(await pill(page).evaluate((el) => el.classList.contains("dragging"))).toBe(true);
       await page.mouse.up();
       await page.waitForTimeout(500);
