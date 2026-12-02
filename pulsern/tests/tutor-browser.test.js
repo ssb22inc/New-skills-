@@ -393,7 +393,8 @@ describe("AI Tutor, on the real app at phone size", () => {
       expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".lab-fab") !== null, [from.x, from.y])).toBe(true);
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
-      await page.mouse.move(from.x - 90, from.y - 160, { steps: 12 });
+      const dy = from.y < 422 ? 220 : -160; // toward the middle of the screen, wherever the pill settled
+      await page.mouse.move(from.x - 90, from.y + dy, { steps: 12 });
       // follows the finger (poll: a slow runner paints the move a few frames late)
       await page.waitForFunction((y0) => Math.abs(document.querySelector(".lab-fab").getBoundingClientRect().y - y0) > 100, before.y, { timeout: 5_000 }).catch(async (e) => {
         throw new Error(`pill did not follow the drag: before=${JSON.stringify(before)} now=${JSON.stringify(await pill(page).boundingBox())} class=${await pill(page).getAttribute("class")} ${e.message}`);
