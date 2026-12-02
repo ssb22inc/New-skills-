@@ -383,8 +383,8 @@ describe("AI Tutor, on the real app at phone size", () => {
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       await page.mouse.move(from.x - 90, from.y - 160, { steps: 12 });
-      const mid = await pill(page).boundingBox();
-      expect(Math.abs(mid.y - before.y)).toBeGreaterThan(100); // follows the finger
+      // follows the finger (poll: a slow runner paints the move a few frames late)
+      await page.waitForFunction((y0) => Math.abs(document.querySelector(".lab-fab").getBoundingClientRect().y - y0) > 100, before.y, { timeout: 5_000 });
       expect(await pill(page).evaluate((el) => el.classList.contains("dragging"))).toBe(true);
       await page.mouse.up();
       await page.waitForTimeout(500);
@@ -438,8 +438,9 @@ describe("AI Tutor, on the real app at phone size", () => {
       await page.getByText("Listening…").waitFor();
       await shot(page, "09-voice-listening.png");
       await page.evaluate(() => window.__hear("why is potassium important"));
+      await page.waitForFunction(() => document.querySelector(".tt-input, textarea, input[placeholder='Ask AI Tutor']")?.value === "why is potassium important", null, { timeout: 5_000 });
       expect(await page.getByPlaceholder("Ask AI Tutor").inputValue()).toBe("why is potassium important");
-      expect(await page.getByText("Listening…").count()).toBe(0);
+      await page.getByText("Listening…").waitFor({ state: "detached", timeout: 5_000 });
       const beforeUsed = await barText(page);
       await page.getByRole("button", { name: "Send" }).click();
       await page.waitForFunction(() => document.querySelectorAll(".tt-msg.tutor:not(.tt-typing)").length === 2);
