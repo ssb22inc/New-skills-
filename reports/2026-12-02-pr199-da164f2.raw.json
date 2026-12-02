@@ -1,0 +1,121 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "62c353ad253abbea58040d4cbcb8d2aac4e869d6",
+    "head": "da164f2e49cfc47c182685eb449321e335352906",
+    "pr": "199"
+  },
+  "reviewedAt": "2026-12-02T16:39:47.485Z",
+  "filesReviewed": [
+    "pulsern/api/_tutor.js",
+    "pulsern/api/ai.js",
+    "pulsern/ops/capture-product-screenshots.mjs",
+    "pulsern/src/App.jsx",
+    "pulsern/src/float-pos.js",
+    "pulsern/src/guest.jsx",
+    "pulsern/src/lab-fab.jsx",
+    "pulsern/src/tutor-context.js",
+    "pulsern/src/tutor-core.js",
+    "pulsern/src/tutor-icon.jsx",
+    "pulsern/src/tutor-panel.jsx",
+    "pulsern/src/tutor-styles.js",
+    "pulsern/supabase/migrations/20261202100000_tutor_usage.sql",
+    "pulsern/tests/browser/tutor-supabase-mock.js",
+    "pulsern/tests/float-pos.test.js",
+    "pulsern/tests/guest-browser.test.js",
+    "pulsern/tests/lab-fab-browser.test.js",
+    "pulsern/tests/seo-guardian.test.js",
+    "pulsern/tests/tutor-api.test.js",
+    "pulsern/tests/tutor-browser.test.js",
+    "pulsern/tests/tutor-core.test.js",
+    "pulsern/tests/tutor-migration.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "A student opens the tutor on an ordering, matrix, bow-tie, cloze, or highlight question and taps Give me a hint. The model replies 'The correct order is X then Y' or 'Actions: X, Y'. Because guardWords returns [] for these types and leaksAnswer only catches phrases like 'correct answer is', the reply is accepted and the answer is revealed before the student answers.",
+      "file": "src/tutor-core.js",
+      "fix": "Include answer words for all NGN types in guardWords (order sequence text, matrix row/column pairs, bow-tie actions/condition/parameters, highlight tokens). Extend leaksAnswer to detect 'correct order/sequence', 'the correct placement/mapping', and to guard single-character or single-digit answers by not filtering on length.",
+      "line": 119,
+      "problem": "The answer-leak guard only populates guard words for mc, sata, calc, and cloze. For order, matrix, bow-tie, and highlight questions guardWords returns an empty array, so the server cannot detect when a reply names the correct answer. Additionally, leaksAnswer ignores guard words shorter than 3 characters or single-digit numbers, so short numeric or text answers can leak without triggering the retry/fallback.",
+      "severity": "blocker",
+      "title": "Hints-first guard does not cover many NGN item types or short answers"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A signed-in user sends a direct request to /api/ai with action=tutor, mode=hint, and a question object containing answered:true, answer:'Muscle weakness', guard:[], even though they have not answered in the UI. The server includes the answer in the prompt and skips the leak check, so the model can reveal the answer without using Show me.",
+      "file": "src/tutor-core.js",
+      "fix": "Do not trust client-provided answered or guard. The server should derive answered state from server-side session/progress data, or the client should send a signed proof of answer state. Alternatively, accept that the answer is already in the client and document the limitation, but the current server-side claim is false.",
+      "line": 60,
+      "problem": "cleanQuestion uses raw.answered from the request body to decide whether to include the answer and rationale. A malicious or tampered client can set answered:true and omit guard, causing the server to bypass the hints-first rule. The server has no independent verification that the student actually answered.",
+      "severity": "major",
+      "title": "Server trusts client-provided answered/guard flags to bypass hint-first"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "During a transient Supabase outage or query error, the subscription entitlement read fails. The catch block sets paid=false, so a paid user is given the 10-message free cap. After 10 messages they receive 429 and the UI says free messages are used, even though their plan is active.",
+      "file": "api/_tutor.js",
+      "fix": "On entitlement read failure, fail closed for usage or retry the read; do not silently treat the user as free. Return 503 or a distinct error so the client can retry later without enforcing the stricter cap.",
+      "line": 46,
+      "problem": "The runTutor function catches errors from store.paid() and sets paid=false, applying the free 10-message cap. This can wrongfully restrict paid users during temporary database issues.",
+      "severity": "major",
+      "title": "Paid users silently downgraded to free cap on entitlement read error"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The lab-fab browser tests open the toolkit via the floating button, which now defaults to the Tutor tab. Two tests then attempt to interact with Labs-only controls (Electrolytes button, Reset button position) without clicking the Labs tab. The controls are hidden, so Playwright cannot find them and the tests fail.",
+      "file": "tests/lab-fab-browser.test.js",
+      "fix": "Update these tests to click the Labs tab before interacting with Labs controls, or change the toolkit default to Labs when opened via certain paths. Ensure the reset test switches to a tab where the reset button is rendered.",
+      "line": 290,
+      "problem": "The new default section is 'tutor'. Existing tests in tests/lab-fab-browser.test.js that assume direct access to Labs controls after opening the floating button will fail because the Labs panel is hidden and the reset button is not rendered on the tutor tab.",
+      "severity": "major",
+      "title": "Browser tests fail because default Tutor tab hides Labs/reset controls"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A paid user reaches the 100-message cap and sends another message. The server returns 429 with usage {paid:true, left:0}. The catch block sets capped=true, and the UI shows 'You've used today's free messages' and a 'See plans' button, which is incorrect for a paid user.",
+      "file": "src/tutor-panel.jsx",
+      "fix": "In the 429 catch, check e.usage.paid and show a paid-specific message (e.g., 'Daily message limit reached') without the 'free messages' wording or 'See plans' button.",
+      "line": 178,
+      "problem": "The catch for 429 unconditionally sets capped=true, but the UI text for capped is hard-coded for free users. Paid users hitting their (high) cap see incorrect free-tier messaging.",
+      "severity": "minor",
+      "title": "Paid users see free-cap message when hitting paid cap"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A screen reader user opens the toolkit and switches to the Labs tab. The dialog's accessible name remains 'AI Tutor' and the close button is 'Close AI Tutor', even though the active tab is Labs or Help. This misleads users about the current context.",
+      "file": "src/App.jsx",
+      "fix": "Make the dialog title and close button label reflect the active section (e.g., 'Study toolkit - Labs', 'Close Labs') or keep a generic 'Study toolkit' title that doesn't change meaning.",
+      "line": 1550,
+      "problem": "The Toolkit dialog's h2 is always 'AI Tutor' and the close button aria-label is always 'Close AI Tutor', regardless of whether the user has navigated to Labs or Help. This is an accessibility and clarity issue.",
+      "severity": "minor",
+      "title": "Dialog title and close label do not update with active tab"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user wants to reset the floating button position while on the Tutor tab. The reset button is not visible because the footer is only rendered when section !== 'tutor'. They must switch to Labs or Help first, which is not obvious.",
+      "file": "src/App.jsx",
+      "fix": "Render the reset button on all toolkit tabs, or add a dedicated reset control accessible from the Tutor tab.",
+      "line": 1568,
+      "problem": "The reset button for the floating button position is hidden on the Tutor tab, making the feature harder to discover and inconsistent.",
+      "severity": "minor",
+      "title": "Reset button position unavailable on Tutor tab"
+    }
+  ],
+  "usage": {
+    "promptTokens": 122369,
+    "completionTokens": 42902,
+    "reasoningTokens": 41139,
+    "costUsd": 0.068935152
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The change adds a substantial AI Tutor feature with server-side daily caps, atomic counters, and many tests. However, the hints-first answer-leak guard is incomplete for several NGN item types and short numeric answers, which can leak the correct answer before Show me. The server also trusts client-provided 'answered' and 'guard' fields, so a crafted request can bypass the guard. Several browser tests were not updated for the new default Tutor tab and will fail. Paid users can be incorrectly capped as free on transient entitlement read errors, and the paid cap UI shows free-tier messaging.",
+  "counts": {
+    "blocker": 1,
+    "major": 3,
+    "minor": 3
+  }
+}
