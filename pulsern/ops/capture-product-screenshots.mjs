@@ -271,10 +271,10 @@ export async function captureProductScreenshots() {
     images.push(await screenshot(page, "pulsern-adaptive-practice.png", ["Practice", "Check answer"]));
 
     await page.setViewportSize({ width: 430, height: 932 });
-    await page.getByRole("button", { name: /Study toolkit/ }).click();
-    await page.getByRole("tab", { name: /Labs/ }).click();
+    await page.getByRole("button", { name: /AI Tutor/ }).click();
+    await page.getByRole("tab", { name: "Labs" }).click();
     await page.getByRole("button", { name: "Electrolytes" }).click();
-    await page.getByRole("tabpanel", { name: "🧪 Labs & lookup" }).waitFor();
+    await page.getByRole("tabpanel", { name: "Labs" }).waitFor();
     images.push(await screenshot(page, "pulsern-lab-reference.png", ["Sodium", "Potassium"]));
 
     const sources = await sourceHashes();

@@ -14,6 +14,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PollyClient } from '@aws-sdk/client-polly';
 import { tokenFromRequest, userFromRequest } from './_require-user.js';
 import { speak, bankReader, readAloudLimits } from './_speak.js';
+import { runTutor, supabaseTutorStore } from './_tutor.js';
 
 let pollyClient = null;
 export function livePolly(env = process.env) {
@@ -58,15 +59,27 @@ export default async function handler(req, res) {
     return res.status(out.status).json(out.body);
   }
 
+  if (req.body?.action === 'tutor') {
+    // The AI Tutor (api/_tutor.js): the daily cap and the hints-first rule
+    // are enforced there. Same sign-in door as above.
+    const out = await runTutor({ body: req.body, user, store: supabaseTutorStore(), ask: askModel });
+    return res.status(out.status).json(out.body);
+  }
+
   const { provider, prompt, maxTokens = 1000 } = req.body || {};
-  const model = MODELS[provider] || MODELS.claude;
   if (!prompt || typeof prompt !== 'string' || prompt.length > 20000)
     return res.status(400).json({ error: 'Bad prompt' });
+  const text = await askModel(provider, prompt, maxTokens);
+  if (text) return res.status(200).json({ text });
+  return res.status(502).json({ error: 'Upstream failed' });
+}
 
-  // Resilience: the content factory shares this OpenRouter key, so a
-  // student's request can lose a rate-limit race. Retry the chosen model
-  // once, then fall back to a different model before giving up — a slower
-  // answer beats an apology.
+// Resilience: the content factory shares this OpenRouter key, so a
+// student's request can lose a rate-limit race. Retry the chosen model
+// once, then fall back to a different model before giving up — a slower
+// answer beats an apology. Returns '' when every attempt failed.
+async function askModel(provider, prompt, maxTokens = 1000) {
+  const model = MODELS[provider] || MODELS.claude;
   const attempts = [model, model, MODELS.deepseek !== model ? MODELS.deepseek : MODELS.claude];
   for (let i = 0; i < attempts.length; i++) {
     try {
@@ -85,8 +98,8 @@ export default async function handler(req, res) {
       });
       const data = await r.json();
       const text = data?.choices?.[0]?.message?.content ?? '';
-      if (text) return res.status(200).json({ text });
+      if (text) return text;
     } catch (e) { /* retry / fall back */ }
   }
-  return res.status(502).json({ error: 'Upstream failed' });
+  return '';
 }

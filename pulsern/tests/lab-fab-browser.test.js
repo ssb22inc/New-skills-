@@ -280,19 +280,19 @@ describe("floating 🧪 study toolkit", () => {
     const { ctx, page } = await open({ width: 390, height: 844 });
     await page.getByRole("radio", { name: "Beta choice" }).click();
     await fab(page).click();
-    await page.getByRole("dialog", { name: "Study toolkit" }).waitFor();
+    await page.getByRole("dialog", { name: "AI Tutor" }).waitFor();
     expect(await page.locator(".stem").innerText()).toMatch(/STEM-ONE/);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
     expect(await page.locator(".toolkit.open").count()).toBe(0);
     expect(await page.evaluate(() => document.activeElement?.classList.contains("lab-fab"))).toBe(true);
     await page.keyboard.press("Enter");
-    await page.getByRole("dialog", { name: "Study toolkit" }).waitFor();
-    await page.getByRole("button", { name: "Close study toolkit" }).click();
+    await page.getByRole("dialog", { name: "AI Tutor" }).waitFor();
+    await page.getByRole("button", { name: "Close AI Tutor" }).click();
     await page.waitForTimeout(300);
     await fab(page).focus();
     await page.keyboard.press(" ");
-    await page.getByRole("dialog", { name: "Study toolkit" }).waitFor();
+    await page.getByRole("dialog", { name: "AI Tutor" }).waitFor();
     await page.keyboard.press("Escape");
     expect(await page.getByRole("radio", { name: "Beta choice" }).getAttribute("aria-checked")).toBe("true");
     await ctx.close();
@@ -304,11 +304,11 @@ describe("floating 🧪 study toolkit", () => {
     await mouseDrag(page, { x: 30, y: 180 });
     expect((await fab(page).boundingBox()).x).toBeLessThan(195);
     await fab(page).click();
-    const dialog = page.getByRole("dialog", { name: "Study toolkit" });
+    const dialog = page.getByRole("dialog", { name: "AI Tutor" });
     await dialog.waitFor();
     expect(await page.locator(".lab-fab").count()).toBe(0);
-    await dialog.getByRole("button", { name: /Reset 🧪 button position/ }).click();
-    await dialog.getByRole("button", { name: "Close study toolkit" }).click();
+    await dialog.getByRole("button", { name: /Reset button position/ }).click();
+    await dialog.getByRole("button", { name: "Close AI Tutor" }).click();
     await page.locator(".lab-fab").waitFor();
     await page.waitForFunction(() => document.querySelector(".lab-fab")?.dataset.x !== "");
     await page.waitForTimeout(300);
@@ -334,7 +334,7 @@ describe("floating 🧪 study toolkit", () => {
     expect(await page.evaluate(() => document.activeElement?.classList.contains("focus-trigger"))).toBe(true);
 
     await fab(page).click();
-    const dialog = page.getByRole("dialog", { name: "Study toolkit" });
+    const dialog = page.getByRole("dialog", { name: "AI Tutor" });
     await dialog.waitFor();
     await page.keyboard.press("Shift+Tab");
     expect(await inside(".toolkit")).toBe(true);
@@ -359,7 +359,7 @@ describe("floating 🧪 study toolkit", () => {
   it("collapsible groups, search, and the AI lookup with the same signed-in request as before", async () => {
     const { ctx, page, calls } = await open({ width: 390, height: 844 });
     await fab(page).click();
-    const dialog = page.getByRole("dialog", { name: "Study toolkit" });
+    const dialog = page.getByRole("dialog", { name: "AI Tutor" });
     await dialog.waitFor();
     const electrolytes = dialog.getByRole("button", { name: /Electrolytes/ });
     expect(await electrolytes.getAttribute("aria-expanded")).toBe("false");

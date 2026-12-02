@@ -9,6 +9,10 @@
    to the other edge when that is a much shorter move. */
 
 export const FAB_SIZE = 52;
+/* The labelled "AI Tutor" pill is wider than it is tall. A square button
+   passes only a size; the pill also passes its width. */
+export const PILL_W = 132;
+export const PILL_H = 48;
 export const FAB_MARGIN = 10;
 /* When a full-size button has no clear edge, a short tab still has to
    stay off every control. It can hang halfway off the screen. */
@@ -28,14 +32,14 @@ export function clamp(n, lo, hi) {
 
 /* view: { vw, vh, top, bottom } — top/bottom bound the usable band
    (under the header, above the tab bar). */
-export function band(view, size = FAB_SIZE, margin = FAB_MARGIN) {
+export function band(view, size = FAB_SIZE, margin = FAB_MARGIN, width = size) {
   const top = Math.max(margin, view.top ?? margin);
   const bottom = Math.min(view.vh - margin, view.bottom ?? view.vh - margin);
-  return { top, maxY: Math.max(top, bottom - size), minX: margin, maxX: Math.max(margin, view.vw - size - margin) };
+  return { top, maxY: Math.max(top, bottom - size), minX: margin, maxX: Math.max(margin, view.vw - width - margin) };
 }
 
-export function clampPos(pos, view, size = FAB_SIZE, margin = FAB_MARGIN) {
-  const b = band(view, size, margin);
+export function clampPos(pos, view, size = FAB_SIZE, margin = FAB_MARGIN, width = size) {
+  const b = band(view, size, margin, width);
   return { x: clamp(Math.round(pos.x), b.minX, b.maxX), y: clamp(Math.round(pos.y), b.top, b.maxY) };
 }
 
@@ -48,20 +52,20 @@ export function hitsAny(rect, blocks, pad = 0) {
   return (blocks ?? []).some((b) => rectsOverlap(r, b));
 }
 
-export function sideX(side, view, size = FAB_SIZE, margin = FAB_MARGIN) {
-  const b = band(view, size, margin);
+export function sideX(side, view, size = FAB_SIZE, margin = FAB_MARGIN, width = size) {
+  const b = band(view, size, margin, width);
   return side === "left" ? b.minX : b.maxX;
 }
 
-export function anchorToPx(anchor, view, size = FAB_SIZE, margin = FAB_MARGIN) {
+export function anchorToPx(anchor, view, size = FAB_SIZE, margin = FAB_MARGIN, width = size) {
   const a = normalizeAnchor(anchor);
-  const b = band(view, size, margin);
-  return { x: sideX(a.side, view, size, margin), y: Math.round(b.top + a.y * (b.maxY - b.top)), side: a.side };
+  const b = band(view, size, margin, width);
+  return { x: sideX(a.side, view, size, margin, width), y: Math.round(b.top + a.y * (b.maxY - b.top)), side: a.side };
 }
 
-export function pxToAnchor(pos, view, size = FAB_SIZE, margin = FAB_MARGIN) {
-  const b = band(view, size, margin);
-  const side = pos.x + size / 2 < view.vw / 2 ? "left" : "right";
+export function pxToAnchor(pos, view, size = FAB_SIZE, margin = FAB_MARGIN, width = size) {
+  const b = band(view, size, margin, width);
+  const side = pos.x + width / 2 < view.vw / 2 ? "left" : "right";
   const span = b.maxY - b.top;
   const y = span > 0 ? clamp((pos.y - b.top) / span, 0, 1) : 0;
   return { side, y: Math.round(y * 1000) / 1000 };
@@ -76,25 +80,25 @@ export function normalizeAnchor(a) {
 
 /* Nearest clear spot to the anchor, edge-snapped. blocks are rects
    ({x,y,w,h}) the button must not cover; pad keeps a small gap. */
-export function findClearSpot(anchor, view, blocks, { size = FAB_SIZE, margin = FAB_MARGIN, pad = 6, step = 4 } = {}) {
-  const start = anchor && typeof anchor.x === "number" ? anchor : anchorToPx(anchor, view, size, margin);
-  const side = start.side ?? (start.x + size / 2 < view.vw / 2 ? "left" : "right");
-  const b = band(view, size, margin);
+export function findClearSpot(anchor, view, blocks, { size = FAB_SIZE, margin = FAB_MARGIN, pad = 6, step = 4, width = size, park = true } = {}) {
+  const start = anchor && typeof anchor.x === "number" ? anchor : anchorToPx(anchor, view, size, margin, width);
+  const side = start.side ?? (start.x + width / 2 < view.vw / 2 ? "left" : "right");
+  const b = band(view, size, margin, width);
   /* A band shorter than the button has no full-size spot. Parking uses the
      header and tab bar as blockers, so the button cannot sit on them. */
   const room = Math.min(view.vh - margin, view.bottom ?? view.vh - margin) - size;
-  if (room < b.top) return parkTab(start.y, view, guardChrome(view, blocks), side);
+  if (room < b.top) return park ? parkTab(start.y, view, guardChrome(view, blocks), side) : null;
   const ay = clamp(start.y, b.top, b.maxY);
   let best = null;
   for (const s of [side, side === "left" ? "right" : "left"]) {
-    const x = sideX(s, view, size, margin);
+    const x = sideX(s, view, size, margin, width);
     const penalty = s === side ? 0 : SIDE_SWITCH_COST;
     for (let d = 0; d <= b.maxY - b.top + step; d += step) {
       if (best && d + penalty >= best.cost) break;
       let found = null;
       for (const y of d === 0 ? [ay] : [ay - d, ay + d]) {
         if (y < b.top || y > b.maxY) continue;
-        if (!hitsAny({ x, y, w: size, h: size }, blocks, pad)) { found = y; break; }
+        if (!hitsAny({ x, y, w: width, h: size }, blocks, pad)) { found = y; break; }
       }
       if (found != null) {
         const cost = d + penalty;
@@ -103,8 +107,8 @@ export function findClearSpot(anchor, view, blocks, { size = FAB_SIZE, margin = 
       }
     }
   }
-  if (best) return { x: best.x, y: best.y, w: size, h: size, side: best.side, clear: true, parked: false };
-  return parkTab(ay, view, guardChrome(view, blocks), side);
+  if (best) return { x: best.x, y: best.y, w: width, h: size, side: best.side, clear: true, parked: false };
+  return park ? parkTab(ay, view, guardChrome(view, blocks), side) : null;
 }
 
 /* The header and the tab bar are not in the caller's block list (the
@@ -175,6 +179,21 @@ function parkTab(preferY, view, blocks, side) {
     if (shorter) return { x: shorter.x, y: shorter.y, w: shorter.w, h: shorter.h, side: shorter.side, clear: true, parked: true };
   }
   return { x: preferred === "left" ? -PARK_W : view.vw, y: 0, w: PARK_W, h: PARK_H, side: preferred, clear: true, parked: true };
+}
+
+/* Where the floating button goes. The labelled pill ("AI Tutor") when a clear
+   spot exists along an edge; otherwise the round icon-only button, which can
+   also tuck half off the edge, exactly as the old button did. `dropped` is
+   where a drag ended (pixels), or null to place from the remembered anchor. */
+export function resolveSpot(anchor, view, blocks, dropped = null) {
+  const a = normalizeAnchor(anchor);
+  const pillStart = dropped
+    ? clampPos(dropped, view, PILL_H, FAB_MARGIN, PILL_W)
+    : anchorToPx(a, view, PILL_H, FAB_MARGIN, PILL_W);
+  const pill = findClearSpot({ ...pillStart, side: a.side }, view, blocks, { size: PILL_H, width: PILL_W, park: false });
+  if (pill) return { ...pill, compact: false };
+  const sqStart = dropped ? clampPos(dropped, view) : anchorToPx(a, view);
+  return { ...findClearSpot({ ...sqStart, side: a.side }, view, blocks), compact: true };
 }
 
 export function loadAnchor(storage) {
