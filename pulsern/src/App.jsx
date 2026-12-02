@@ -277,6 +277,10 @@ import {
 } from "./question-nav.js";
 import { QuestionNav, OPEN_LABS_EVENT } from "./question-nav.jsx";
 import { LabFab, resetLabFab, useLabSettleKey } from "./lab-fab.jsx";
+import { TutorPanel } from "./tutor-panel.jsx";
+import { TutorIcon } from "./tutor-icon.jsx";
+import { TUTOR_CSS } from "./tutor-styles.js";
+import { useTutorContext, questionContext, caseContext, cardContext } from "./tutor-context.js";
 import { onRadioKeyDown, radioTabIndex } from "./radio-group.js";
 import { cycleTab, tabbables } from "./focus-trap.js";
 import { LabPanel } from "./lab-panel.jsx";
@@ -627,6 +631,26 @@ async function askModel(providerId, prompt, maxTokens = 1000) {
   return t;
 }
 
+/* The AI Tutor goes through the same /api/ai door and the same sign-in as
+   every other AI call; the server counts and caps the messages. */
+export async function askTutor(providerId, payload) {
+  const p = AI_PROVIDERS.find((x) => x.id === providerId) || AI_PROVIDERS[0];
+  const token = await currentAccessToken();
+  const response = await fetch("/api/ai", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ action: "tutor", provider: p.id, token, ...payload }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(data.error || "UPSTREAM");
+    err.status = response.status;
+    err.usage = data.usage;
+    throw err;
+  }
+  return data;
+}
+
 /* validQ (src/ngn.js) validates questions before they enter the bank —
    all six item types, mirroring the factory's validItem. */
 const DAILY_GOAL = 8;
@@ -691,6 +715,7 @@ export default function App() {
   const menuBtnRef = useRef(null);
   const [labOpen, setLabOpen] = useState(false);    // lab-values drawer
   const [helpOpen, setHelpOpen] = useState(false);  // help & contact center
+  const [tutorOpen, setTutorOpen] = useState(false);  // AI Tutor (the floating button's first tab)
   const [tourStep, setTourStep] = useState(null);   // null = closed, otherwise an index into TOUR_STEPS
   const [tourSeen, setTourSeen] = useState(false);  // persisted in blob; blocks auto-open, not the menu
   const [quizKick, setQuizKick] = useState(0);      // bumps Today into the forced first question
@@ -950,7 +975,7 @@ export default function App() {
   const tourSteps = tourStepsFor(tourMode);
   /* The 🧪 Labs chip in every question's nav row opens the drawer. */
   useEffect(() => {
-    const open = () => { setMenuOpen(false); setHelpOpen(false); setLabOpen(true); };
+    const open = () => { setMenuOpen(false); setHelpOpen(false); setTutorOpen(false); setLabOpen(true); };
     window.addEventListener(OPEN_LABS_EVENT, open);
     return () => window.removeEventListener(OPEN_LABS_EVENT, open);
   }, []);
@@ -1522,6 +1547,7 @@ export default function App() {
     setMenuOpen(false);
     setLabOpen(false);
     setHelpOpen(false);
+    setTutorOpen(false);
     if (destination === "tour") {
       setTourMode("full");
       setTourStep(0);
@@ -1608,10 +1634,10 @@ export default function App() {
             <nav className="menu-panel" aria-label="Main menu">
               {!locked && <>
                 <button type="button" className="menu-item" onClick={goHome}>🏠 Home</button>
-                <button type="button" className="menu-item" onClick={() => { setHelpOpen(false); setLabOpen(true); setMenuOpen(false); }}>🧪 Lab values reference</button>
+                <button type="button" className="menu-item" onClick={() => { setHelpOpen(false); setTutorOpen(false); setLabOpen(true); setMenuOpen(false); }}>🧪 Lab values reference</button>
                 <button type="button" className="menu-item" onClick={() => goSection("exams")}>📝 Readiness exams</button>
                 <button type="button" className="menu-item" onClick={() => goSection("plans")}>💳 Plans & upgrades</button>
-                <button type="button" className="menu-item" onClick={() => { setLabOpen(false); setHelpOpen(true); setMenuOpen(false); }}>💬 Help & contact</button>
+                <button type="button" className="menu-item" onClick={() => { setLabOpen(false); setTutorOpen(false); setHelpOpen(true); setMenuOpen(false); }}>💬 Help & contact</button>
                 <button type="button" className="menu-item" onClick={() => setTheme(theme === "light" ? "dim" : "light")}
                   title="Light mode reads best for long study sessions; night mode cuts glare for late review">
                   {theme === "light" ? "🌙 Night mode" : "☀ Light mode"}
@@ -1759,12 +1785,13 @@ export default function App() {
           question too, and settles clear of every button (src/float-pos.js).
           Readiness exams keep exam conditions, so it is not shown there. */}
       {!examLock && !locked && (
-        <LabFab hidden={tourStep != null || menuOpen || labOpen || helpOpen} open={labOpen || helpOpen}
-          settleKey={tab} onOpen={() => { setMenuOpen(false); setLabOpen(true); }} />
+        <LabFab hidden={tourStep != null || menuOpen || labOpen || helpOpen || tutorOpen} open={labOpen || helpOpen || tutorOpen}
+          settleKey={tab} onOpen={() => { setMenuOpen(false); setLabOpen(false); setHelpOpen(false); setTutorOpen(true); }} />
       )}
-      <Toolkit open={!examLock && (labOpen || helpOpen)} section={helpOpen ? "help" : "labs"}
-        onSection={(k) => { setLabOpen(k === "labs"); setHelpOpen(k === "help"); }}
-        onClose={() => { setLabOpen(false); setHelpOpen(false); }} provider={provider} />
+      <Toolkit open={!examLock && (labOpen || helpOpen || tutorOpen)} section={tutorOpen ? "tutor" : helpOpen ? "help" : "labs"}
+        onSection={(k) => { setTutorOpen(k === "tutor"); setLabOpen(k === "labs"); setHelpOpen(k === "help"); }}
+        onClose={() => { setLabOpen(false); setHelpOpen(false); setTutorOpen(false); }} provider={provider}
+        onPlans={() => { setLabOpen(false); setHelpOpen(false); setTutorOpen(false); goSection("plans"); }} />
       {moments.length > 0 && !sessionLive && tourStep == null && !leaveGuard && !examLock && !locked && (
         <MomentSheet key={moments.length + ":" + moments[0].kind + ":" + (moments[0].title ?? "")} moment={moments[0]} motion={motion} onClose={() => setMoments((m) => m.slice(1))} />
       )}
@@ -1806,7 +1833,7 @@ export function ThemeToggle({ theme, onToggle }) {
    to a human. */
 
 const SUPPORT_CONTEXT = `You are PulseRN's friendly in-app helper. PulseRN is an adaptive NCLEX-RN study app.
-How the app works: Today tab = one-tap daily round (due flashcards + 8 adaptive questions) and shows a readiness range after 12+ answers, plus a weekly plan once an exam date is set in Stats. Practice tab = adaptive QBank covering all eight NCSBN client-needs categories (weaker categories come up more often) and eight item types (multiple choice, select-all, ordering, matrix, bow-tie, cloze, dosage-calculation math, highlight), some with chart/exhibit data; Focus chips at the top filter by category and/or question type; missed questions are scheduled to come back on a review date (tomorrow, then further out each time they are answered correctly), show up first in the Today round when due, and can be reviewed anytime in "Review misses". NGN items and case-study steps earn NCSBN-style partial credit. Case Study tab = a library of full NCJMM case walkthroughs (for example sepsis, DKA, and preeclampsia) with the AI tutor available on every step. Cards tab = spaced-repetition flashcards (type your answer, flip with Enter, self-grade; Back, Skip, and Next move through this sitting, and Skip does not change the schedule; dosage-calculation cards include an on-screen calculator). Left and Right arrow keys move between cards when you are not typing. Read aloud: practice questions (including the Today round and Review misses), case studies and flashcards have a 🔊 Listen button that reads the item aloud in a natural voice while highlighting the part being read; after answering, a second Listen button reads the result and rationale. Students can change the speed (0.8×, 1×, 1.25×) and turn on "Read each new one" for hands-free study. The answer is never read before the student answers. Read aloud is not available in readiness exams, which keep exam conditions. Stats tab = your plan, performance by category, exam date, sign out. The floating 🧪 button is on every study screen, including during a question; students can drag it anywhere and it moves itself off buttons. Tapping it opens the Study toolkit over the current screen without losing their place: Labs & lookup (searchable normal ranges; its AI lookup also answers general NCLEX study questions) and the Help chat. The ☰ menu has Home, Readiness exams (ten standardized 85-question NCLEX-style exams with a 2h50m clock, no feedback until the end, and a readiness estimate; each exam can be taken only ONCE per account, never repeated), Plans & upgrades, Lab values, Help & contact, Tour (a guided walk through Today, adaptive practice, missed-question review, case studies, flashcards, and Stats; students can open it again anytime), Settings, Sign out. The PulseRN logo in the header is the Home button on every screen, and the ☰ menu also has night/light mode. During a question it confirms before clearing the open round; checked answers stay saved. During a readiness exam it ends and scores the exam, then goes home.
+How the app works: Today tab = one-tap daily round (due flashcards + 8 adaptive questions) and shows a readiness range after 12+ answers, plus a weekly plan once an exam date is set in Stats. Practice tab = adaptive QBank covering all eight NCSBN client-needs categories (weaker categories come up more often) and eight item types (multiple choice, select-all, ordering, matrix, bow-tie, cloze, dosage-calculation math, highlight), some with chart/exhibit data; Focus chips at the top filter by category and/or question type; missed questions are scheduled to come back on a review date (tomorrow, then further out each time they are answered correctly), show up first in the Today round when due, and can be reviewed anytime in "Review misses". NGN items and case-study steps earn NCSBN-style partial credit. Case Study tab = a library of full NCJMM case walkthroughs (for example sepsis, DKA, and preeclampsia) with the AI tutor available on every step. Cards tab = spaced-repetition flashcards (type your answer, flip with Enter, self-grade; Back, Skip, and Next move through this sitting, and Skip does not change the schedule; dosage-calculation cards include an on-screen calculator). Left and Right arrow keys move between cards when you are not typing. Read aloud: practice questions (including the Today round and Review misses), case studies and flashcards have a 🔊 Listen button that reads the item aloud in a natural voice while highlighting the part being read; after answering, a second Listen button reads the result and rationale. Students can change the speed (0.8×, 1×, 1.25×) and turn on "Read each new one" for hands-free study. The answer is never read before the student answers. Read aloud is not available in readiness exams, which keep exam conditions. Stats tab = your plan, performance by category, exam date, sign out. The floating teal "AI Tutor" button is on every study screen, including during a question; students can drag it anywhere and it moves itself off buttons. Tapping it opens the AI Tutor over the current screen without losing their place: the AI Tutor tab sees the question on screen and gives a hint first (Another hint gives a stronger one, Show me gives the full explanation and answer; students can also type or speak a follow-up with the mic, and tap the speaker on a reply to hear it); free accounts get 10 tutor messages a day, shown in a bar. The Labs tab has searchable normal ranges (its AI lookup also answers general NCLEX study questions), and the Help tab is the Help chat. The ☰ menu has Home, Readiness exams (ten standardized 85-question NCLEX-style exams with a 2h50m clock, no feedback until the end, and a readiness estimate; each exam can be taken only ONCE per account, never repeated), Plans & upgrades, Lab values, Help & contact, Tour (a guided walk through Today, adaptive practice, missed-question review, case studies, flashcards, and Stats; students can open it again anytime), Settings, Sign out. The PulseRN logo in the header is the Home button on every screen, and the ☰ menu also has night/light mode. During a question it confirms before clearing the open round; checked answers stay saved. During a readiness exam it ends and scores the exam, then goes home.
 Profile & texts: Stats has a Profile card where students add their name and mobile number and can opt in to study-reminder texts and/or offer texts (each optional; reply STOP to any text to unsubscribe; msg & data rates may apply). Email is the account email.
 Plans: every new account gets a free 7-day pass with full study access (no exams). Access passes are one-time payments that do not auto-renew: 30-day $99 (1 self-assessment), 60-day $159 (2), 90-day $219 (3), 180-day $319 (4), 360-day $379 (5), 730-day $439 (6). Add-ons, also one-time: 7-day renewal pass $45 (content only, never charged automatically) or an extra self-assessment $45. Refunds: if paid access has not been used, a full refund can be requested within 7 days of purchase; after 7 days, or once paid access has been used, payments are non-refundable, except where the law requires otherwise (see the Terms). Partner discount codes can be entered on the Plans page. All content is the property of the app's owner and may not be used outside PulseRN. Under any answered question: an AI tutor button and a ⚠ button for reporting a problem with the question.
 Rules: help with app navigation and NCLEX study strategy; you may explain nursing concepts in an educational exam-prep register but NEVER give real-world medical or dosing advice. For account, billing, data-deletion, or anything you can't resolve, direct the user to email sheldon@pulsern.app or call 786-408-4357. Keep answers under 120 words, warm and plain. Plain text only — no markdown, no asterisks, no headers.`;
@@ -1882,12 +1909,13 @@ function HelpPanel({ provider, inputRef, guest = false, onGuestSignIn }) {
    A bottom sheet on phones, a side panel on wider screens. Escape or ✕
    closes and hands focus back to whatever opened it. */
 
-export function Toolkit({ open, section = "labs", onSection, onClose, provider, ask = askModel, guest = false, onGuestSignIn }) {
+export function Toolkit({ open, section = "tutor", onSection, onClose, provider, ask = askModel, tutorSend = null, guest = false, onGuestSignIn, onPlans }) {
   const asideRef = useRef(null);
   const titleRef = useRef(null);
   const returnTo = useRef(null);
   const wasOpen = useRef(false);
-  const tabIds = { labs: "tk-tab-labs", help: "tk-tab-help" };
+  const tabIds = { tutor: "tk-tab-tutor", labs: "tk-tab-labs", help: "tk-tab-help" };
+  const sendTutor = useCallback((payload) => (tutorSend ?? ((p) => askTutor(provider, p)))(payload), [tutorSend, provider]);
   useEffect(() => {
     if (open && !wasOpen.current) {
       returnTo.current = document.activeElement;
@@ -1903,6 +1931,28 @@ export function Toolkit({ open, section = "labs", onSection, onClose, provider, 
   useEffect(() => {
     const el = asideRef.current;
     if (el) el.inert = !open;
+  }, [open]);
+  /* On a phone the on-screen keyboard covers the bottom of the sheet, which
+     is where the question box sits. Follow the visible area so the field
+     stays above the keyboard (Android Chrome overlays it by default). */
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const el = asideRef.current;
+    if (!open || !vv || !el) return undefined;
+    const fit = () => {
+      const covered = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      el.style.setProperty("--tk-kb", `${covered}px`);
+      el.style.setProperty("--tk-vh", `${Math.round(vv.height)}px`);
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      el.style.removeProperty("--tk-kb");
+      el.style.removeProperty("--tk-vh");
+    };
   }, [open]);
   /* Escape closes from anywhere. Tab and Shift+Tab stay inside the
      dialog, including when focus is still on the heading. */
@@ -1927,10 +1977,10 @@ export function Toolkit({ open, section = "labs", onSection, onClose, provider, 
         <div className="tk-grab" aria-hidden="true" />
         <div className="tk-head">
           <div>
-            <h2 id="tk-title" className="tk-title" ref={titleRef} tabIndex={-1}>Study toolkit</h2>
+            <h2 id="tk-title" className="tk-title" ref={titleRef} tabIndex={-1}><TutorIcon size={26} className="tk-mark" /> AI Tutor</h2>
             <p className="tk-sub">Your place is saved. Close anytime.</p>
           </div>
-          <button type="button" className="tk-close" onClick={onClose} aria-label="Close study toolkit">✕</button>
+          <button type="button" className="tk-close" onClick={onClose} aria-label="Close AI Tutor">✕</button>
         </div>
         <div className="tk-tabs" role="tablist" aria-label="Toolkit sections" onKeyDown={(e) => {
           const tabs = [...e.currentTarget.querySelectorAll("[role='tab']")];
@@ -1944,13 +1994,16 @@ export function Toolkit({ open, section = "labs", onSection, onClose, provider, 
           tabs[next].focus();
           tabs[next].click();
         }}>
-          {[["labs", "🧪 Labs & lookup", "Normal lab and vital-sign reference ranges"], ["help", "💬 Help & contact", "Help and contact"]].map(([k, label, aria]) => (
+          {[["tutor", "AI Tutor", "Hints and explanations for the question you are on"], ["labs", "Labs", "Normal lab and vital-sign reference ranges and lookup"], ["help", "Help", "Help and contact"]].map(([k, label, aria]) => (
             <button key={k} type="button" role="tab" id={tabIds[k]} aria-selected={section === k} aria-controls={`tk-panel-${k}`}
               tabIndex={section === k ? 0 : -1}
               className={section === k ? "tk-tab on" : "tk-tab"} onClick={() => onSection(k)} title={aria}>{label}</button>
           ))}
         </div>
-        <div className="tk-body">
+        <div className={section === "tutor" ? "tk-body is-tutor" : "tk-body"}>
+          <div id="tk-panel-tutor" role="tabpanel" aria-labelledby={tabIds.tutor} hidden={section !== "tutor"} className="tk-tutor">
+            <TutorPanel send={sendTutor} guest={guest} onGuestSignIn={onGuestSignIn} onPlans={onPlans} open={open} active={section === "tutor"} />
+          </div>
           <div id="tk-panel-labs" role="tabpanel" aria-labelledby={tabIds.labs} hidden={section !== "labs"} aria-label="Normal lab and vital-sign reference ranges">
             <LabPanel ask={ask} guest={guest} onGuestSignIn={onGuestSignIn} />
           </div>
@@ -1958,9 +2011,11 @@ export function Toolkit({ open, section = "labs", onSection, onClose, provider, 
             <HelpPanel provider={provider} guest={guest} onGuestSignIn={onGuestSignIn} />
           </div>
         </div>
-        <div className="tk-foot">
-          <button type="button" className="tk-reset" onClick={resetLabFab}>↺ Reset 🧪 button position</button>
-        </div>
+        {section !== "tutor" && (
+          <div className="tk-foot">
+            <button type="button" className="tk-reset" onClick={resetLabFab}>↺ Reset button position</button>
+          </div>
+        )}
       </aside>
     </>
   );
@@ -2461,6 +2516,8 @@ export function QBank({ record, log, auto = false, autoLimit = null, preferMc = 
     if (phase === "answering" && q) window.scrollTo(0, 0);
   }, [shownKey, phase]);
   useLabSettleKey(q ? `${shownKey}:${phase}` : phase);
+  /* The floating AI Tutor reads the item on screen. */
+  useTutorContext(q && (phase === "answering" || phase === "feedback") ? questionContext(q, { sel, order, phase }) : null);
 
   const TYPE_CHIPS =[["mc", "Multiple choice"], ["sata", "Select all"], ["order", "Ordering"], ["matrix", "Matrix"], ["bowtie", "Bow-tie"], ["cloze", "Cloze"], ["calc", "Dosage calc"], ["highlight", "Highlight"]];
 
@@ -2976,6 +3033,7 @@ export function CaseStudy({ record, provider = "claude", cases = CASE_STUDIES, o
     hasDraft: phase === "answering" && Array.isArray(sel) && sel.length > 0,
   });
   useLabSettleKey(cs ? `${caseKey}:${step}:${phase}` : "cases");
+  useTutorContext(s && (phase === "answering" || phase === "feedback") ? caseContext(cs, s, { sel, phase }) : null);
 
   if (caseIdx == null) {
     // sub-category accordion: cases stay tucked away until a group is opened
@@ -3254,6 +3312,7 @@ export function Flashcards({ addXp, onGrade, onUngrade, cards, srsMap, setSrsMap
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useLabSettleKey(curId != null ? `${curId}:${show ? "back" : "front"}` : "cards");
+  useTutorContext(cur ? cardContext(cur, show) : null);
 
   const onBack = () => setSession((s) => goBackCard(s));
   const onSkip = () => setSession((s) => skipCard(s).nav);
@@ -4249,6 +4308,7 @@ export function Style() {
       @media (prefers-reduced-motion: reduce){
         .stat-chip.pulse,.flashcard.flip-in,.feedback.ok,.opt.st-picked-correct,.sheet{animation:none}
       }
+      ${TUTOR_CSS}
     `}</style>
   );
 }

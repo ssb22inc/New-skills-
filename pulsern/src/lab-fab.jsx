@@ -1,10 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  FAB_SIZE, FAB_MARGIN, DEFAULT_ANCHOR, anchorToPx, clampPos, clearAnchor, findClearSpot,
-  isDrag, loadAnchor, pxToAnchor, saveAnchor,
+  FAB_SIZE, FAB_MARGIN, PILL_W, PILL_H, DEFAULT_ANCHOR, anchorToPx, clampPos, clearAnchor,
+  isDrag, loadAnchor, pxToAnchor, resolveSpot, saveAnchor,
 } from "./float-pos.js";
+import { TutorIcon } from "./tutor-icon.jsx";
 
-/* The floating 🧪 study-toolkit button. Students drag it anywhere (touch,
+/* The floating "AI Tutor" button (a teal pill: sparkles, a test tube, and
+   the words AI Tutor). It opens the study toolkit: the tutor first, with
+   Labs and Help beside it. When the screen has no clear edge spot wide
+   enough for the pill, it shrinks to the round icon so it still never
+   covers an answer or a button. Students drag it anywhere (touch,
    pen, or mouse via pointer events); the spot is remembered on this device.
    It always settles on a clear spot along an edge, so it never sits on
    Next, Check, Skip, Back, a grade button, an answer, or the tab bar.
@@ -74,6 +79,8 @@ function collectBlocks(self) {
   return out;
 }
 
+const dimsOf = (compact) => (compact ? { size: FAB_SIZE, width: FAB_SIZE } : { size: PILL_H, width: PILL_W });
+
 export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", btnRef: outerRef }) {
   const innerRef = useRef(null);
   const btnRef = outerRef ?? innerRef;
@@ -94,9 +101,9 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
   const settle = useCallback(() => {
     if (drag.current?.active || typeof window === "undefined") return;
     const view = measureView();
-    const spot = findClearSpot(anchorToPx(anchor.current, view), view, collectBlocks(btnRef.current));
-    const next = { x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked };
-    setPos((p) => (p && p.x === next.x && p.y === next.y && p.w === next.w && p.h === next.h && p.parked === next.parked ? p : next));
+    const spot = resolveSpot(anchor.current, view, collectBlocks(btnRef.current));
+    const next = { x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked, compact: !!spot.compact, side: spot.side };
+    setPos((p) => (p && p.x === next.x && p.y === next.y && p.w === next.w && p.h === next.h && p.parked === next.parked && p.compact === next.compact && p.side === next.side ? p : next));
   }, [btnRef]);
 
   useLayoutEffect(() => {
@@ -161,7 +168,7 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
   const onPointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const start = pos ?? { x: 0, y: 0 };
-    drag.current = { id: e.pointerId, px: e.clientX, py: e.clientY, x: start.x, y: start.y, active: false };
+    drag.current = { id: e.pointerId, px: e.clientX, py: e.clientY, x: start.x, y: start.y, active: false, compact: !!pos?.compact || !!pos?.parked };
     try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointer */ }
   };
   const onPointerMove = (e) => {
@@ -174,7 +181,8 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
       setDragging(true);
     }
     e.preventDefault();
-    setPos(clampPos({ x: d.x + dx, y: d.y + dy }, measureView()));
+    const moved = clampPos({ x: d.x + dx, y: d.y + dy }, measureView(), dimsOf(d.compact).size, FAB_MARGIN, dimsOf(d.compact).width);
+    setPos((p) => ({ ...(p ?? {}), ...moved, w: dimsOf(d.compact).width, h: dimsOf(d.compact).size, parked: false }));
   };
   const finish = (e) => {
     const d = drag.current;
@@ -186,12 +194,13 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
     setTimeout(() => { suppressClick.current = false; }, 400);
     setDragging(false);
     const view = measureView();
-    const dropped = clampPos({ x: d.x + (e.clientX - d.px), y: d.y + (e.clientY - d.py) }, view);
-    anchor.current = pxToAnchor(dropped, view);
+    const dims = dimsOf(d.compact);
+    const dropped = clampPos({ x: d.x + (e.clientX - d.px), y: d.y + (e.clientY - d.py) }, view, dims.size, FAB_MARGIN, dims.width);
+    anchor.current = pxToAnchor(dropped, view, dims.size, FAB_MARGIN, dims.width);
     saveAnchor(storage(), anchor.current);
     setMoved(true);
-    const spot = findClearSpot({ ...dropped, side: anchor.current.side }, view, collectBlocks(btnRef.current));
-    setPos({ x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked });
+    const spot = resolveSpot(anchor.current, view, collectBlocks(btnRef.current), dropped);
+    setPos({ x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked, compact: !!spot.compact, side: spot.side });
   };
   const onClick = (e) => {
     if (suppressClick.current) { e.preventDefault(); suppressClick.current = false; return; }
@@ -200,7 +209,8 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
   const onKeyDown = (e) => {
     const view = measureView();
     let next = null;
-    const cur = pos ?? anchorToPx(anchor.current, view);
+    const dims = dimsOf(!!pos?.compact || !!pos?.parked);
+    const cur = pos ?? anchorToPx(anchor.current, view, dims.size, FAB_MARGIN, dims.width);
     if (e.key === "ArrowUp") next = { x: cur.x, y: cur.y - 32 };
     else if (e.key === "ArrowDown") next = { x: cur.x, y: cur.y + 32 };
     else if (e.key === "ArrowLeft") next = { x: 0, y: cur.y };
@@ -208,12 +218,12 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
     if (!next) return;
     e.preventDefault();
     e.stopPropagation();
-    const c = clampPos(next, view);
-    anchor.current = pxToAnchor(c, view);
+    const c = clampPos(next, view, dims.size, FAB_MARGIN, dims.width);
+    anchor.current = pxToAnchor(c, view, dims.size, FAB_MARGIN, dims.width);
     saveAnchor(storage(), anchor.current);
     setMoved(true);
-    const spot = findClearSpot({ ...c, side: anchor.current.side }, view, collectBlocks(btnRef.current));
-    setPos({ x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked });
+    const spot = resolveSpot(anchor.current, view, collectBlocks(btnRef.current), c);
+    setPos({ x: spot.x, y: spot.y, w: spot.w ?? FAB_SIZE, h: spot.h ?? FAB_SIZE, parked: !!spot.parked, compact: !!spot.compact, side: spot.side });
   };
 
   if (hidden) return null;
@@ -221,14 +231,15 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
   const h = pos?.h ?? FAB_SIZE;
   const style = pos
     ? { transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`, width: w, height: h }
-    : { visibility: "hidden", width: FAB_SIZE, height: FAB_SIZE };
+    : { visibility: "hidden", width: PILL_W, height: PILL_H };
+  const pill = !!pos && !pos.compact && !pos.parked;
   return (
     <button
       ref={btnRef}
       type="button"
-      className={"fab lab-fab" + (dragging ? " dragging" : "") + (moved ? " moved" : "") + (pos?.parked ? " parked" : "")}
+      className={"fab lab-fab" + (pill || !pos ? " pill" : "") + (dragging ? " dragging" : "") + (moved ? " moved" : "") + (pos?.parked ? " parked" : "") + (pos?.parked && pos.side ? ` parked-${pos.side}` : "")}
       style={style}
-      aria-label="Study toolkit: lab ranges, quick lookup, and help. Drag to move, or use arrow keys"
+      aria-label="AI Tutor: hints, explanations, lab ranges and help. Drag to move, or use arrow keys"
       aria-haspopup="dialog"
       aria-expanded={open}
       onPointerDown={onPointerDown}
@@ -240,7 +251,8 @@ export function LabFab({ onOpen, hidden = false, open = false, settleKey = "", b
       data-x={pos?.x ?? ""}
       data-y={pos?.y ?? ""}
     >
-      <span aria-hidden="true">🧪</span>
+      <TutorIcon size={pill || !pos ? 26 : 28} />
+      {(pill || !pos) && <span className="fab-label" aria-hidden="true">AI Tutor</span>}
     </button>
   );
 }

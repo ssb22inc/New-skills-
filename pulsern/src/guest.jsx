@@ -34,7 +34,7 @@ export default function GuestTrial({ onSignUp, onSignIn }) {
   const [stage, setStage] = useState(() => (guestRemaining(guest) === 0 ? "save" : "quiz"));
   const [limit] = useState(() => guestRemaining(guest));
   const [labOpen, setLabOpen] = useState(false);
-  const [section, setSection] = useState("labs");
+  const [section, setSection] = useState("tutor");
   const pool = useMemo(() => guestPool(QUESTIONS), []);
   const ability = guest.ability ?? emptyAbility(CATS);
   const motion = motionAllowed(GUEST_PREFS);
@@ -107,7 +107,7 @@ export default function GuestTrial({ onSignUp, onSignIn }) {
         <p className="small tip">NCLEX® is a registered trademark of the National Council of State Boards of Nursing, Inc. (NCSBN), which is not affiliated with and does not endorse this product. Educational exam preparation only.</p>
         <p className="small tip"><a href="/legal/">Terms, Privacy, and Disclaimer</a></p>
       </footer>
-      <LabFab hidden={labOpen} open={labOpen} settleKey={stage} onOpen={() => { setSection("labs"); setLabOpen(true); }} />
+      <LabFab hidden={labOpen} open={labOpen} settleKey={stage} onOpen={() => { setSection("tutor"); setLabOpen(true); }} />
       <Toolkit open={labOpen} section={section} onSection={setSection} onClose={() => setLabOpen(false)} provider="deepseek" guest onGuestSignIn={() => leaveForAuth(onSignUp)} />
     </div>
   );
