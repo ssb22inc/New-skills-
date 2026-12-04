@@ -1,0 +1,40 @@
+{
+  "id": "insulin",
+  "title": "Insulin action times",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:21:38.915Z",
+  "images": 16,
+  "key": "2dc806e86204fca7",
+  "findings": [
+    {
+      "severity": "major",
+      "area": "pedagogy",
+      "where": "Images 5, 8, 13 and 16; steps \"nph\" and \"worked\"; dynamicCaption()",
+      "title": "A time-to-peak range is presented as a sustained peak",
+      "problem": "Calling 4–12 hours a \"long, broad peak from\" those times conflates the expected range for when maximum effect occurs with a continuous eight-hour peak in one client. The worked example reinforces that interpretation. NPH has variable absorption; one dose is not necessarily at maximum effect throughout 11:00–19:00.",
+      "fix": "Say \"NPH typically reaches peak effect 4–12 hours after injection.\" Describe 11:00–19:00 as the expected peak-time window, not a continuous maximum. Keep the hypoglycemia caution, but identify the shading as a possible peak-time range.",
+      "confidence": "medium"
+    },
+    {
+      "severity": "minor",
+      "area": "clinical",
+      "where": "Clinical claim 6; insulin.facts[5]",
+      "title": "Degludec needs the \"at least 42 hours\" qualifier",
+      "problem": "Degludec's labeling describes glucose-lowering action lasting at least 42 hours after repeated daily administration. \"About 42 hours\" turns a demonstrated lower bound into an apparent endpoint.",
+      "fix": "Use \"degludec lasts at least 42 hours at steady state; duration varies\" rather than \"about 42 hours.\"",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.3271735
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "Revise the NPH peak-window wording and the degludec duration qualifier.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 1
+  }
+}
