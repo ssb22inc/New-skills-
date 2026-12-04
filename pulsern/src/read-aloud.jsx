@@ -15,9 +15,12 @@
 
    The voice. By default the device's own voice reads every item (the
    phone's or computer's speech engine): no server, no cost, and every
-   item on screen has Listen, bank item or not. The AI voice below is
-   kept for later and switched on with VITE_READ_ALOUD_VOICE=ai at build
-   time (VOICE).
+   item on screen has Listen, bank item or not. It reads exactly the
+   words on screen, so the bank's checks of AI recordings (a clip that
+   failed its transcription check, or text that no longer matches the
+   stored item) do not apply to it; a part whose signs could be read two
+   ways is still shown, never spoken. The AI voice below is kept for
+   later and switched on by setting VOICE to "ai".
 
    The AI voice (when switched on). Amazon Polly Neural, Joanna, is played when
    it is ready. The page asks for it as soon as the item is shown (the
@@ -25,7 +28,7 @@
    starts the first ready part without waiting for the rest. Listen is
    never silent: when no clip is cached, the device's own voice starts
    inside the Listen tap, from the same spelled-out words, and later parts
-   switch to the AI clip once it is ready. A part the bank
+   switch to the AI clip once it is ready. With the AI voice, a part the bank
    refuses — the item is gone, the words no longer match, or the part
    must be read on screen — is shown, never spoken by the device. With
    the AI voice, only bank items carry a voice.
@@ -35,8 +38,10 @@ import React from "react";
 import { supabase } from "./supabase.js";
 import { partOf, voiceable } from "./read-aloud-script.js";
 
-/* Which voice reads: "device" (the default) or "ai". */
-export const VOICE = String(import.meta.env?.VITE_READ_ALOUD_VOICE ?? "").trim().toLowerCase() === "ai" ? "ai" : "device";
+/* Which voice reads: "device" or "ai". A constant in the code, not an
+   environment variable: the client may hold no VITE_ variables beyond the
+   two Supabase ones (CLAUDE.md rule 2). */
+export const VOICE = "device";
 
 const PREFS_KEY = "pulsern.readAloud.v1";
 export const RATES = [0.8, 1, 1.25];

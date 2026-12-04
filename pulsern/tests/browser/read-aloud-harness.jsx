@@ -58,8 +58,8 @@ try {
     utterance._timer = setTimeout(() => {
       if (mine !== speechEpoch) return;
       if (text && env.failUtterance && ++utteranceCount === env.failUtterance) { utterance.onerror?.({ error: "synthesis-failed" }); return; }
-      if (text) env.spoken.push(text);
       if (env.noDeviceVoice) { utterance.onerror?.({ error: "synthesis-failed" }); return; }
+      if (text) env.spoken.push(text);
       speakingNow = utterance;
       utterance.onstart?.({});
       if (env.speechHang && text) return;

@@ -491,6 +491,7 @@ describe("the device voice (the default)", () => {
     const s = await state();
     expect(s.status).toBe("unavailable");
     expect(s.note).toBe("nodevice");
+    expect(s.spoken).toEqual([]);
     const bar = await T(() => window.T.barText());
     expect(bar.text).toContain(bar.notes.nodevice);
   });
@@ -504,6 +505,14 @@ describe("the device voice (the default)", () => {
     const s = await state();
     expect(s.spoken).toEqual(["Which value is the priority?"]);
     expect(s.status).toBe("idle");
+  });
+
+  it("with read-each-new-one on, reads the next item by itself after the student moves on", async () => {
+    await DEVICE({ segments: SEGS, itemKey: "q:6", itemRef: null });
+    await T(() => window.T.setPrefs({ auto: true }));
+    await DEVICE({ segments: [{ id: "stem", text: "Next question?" }], itemKey: "q:7", itemRef: null });
+    await gap(600);
+    expect((await state()).spoken).toEqual(["Next question?"]);
   });
 
   it("has no Listen when there is nothing to read", async () => {
