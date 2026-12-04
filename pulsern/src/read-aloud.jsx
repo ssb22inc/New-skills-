@@ -465,9 +465,11 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
      Listen tap (no wait before it), which Android Chrome requires: parts
      before it that stay on screen (signs that could be read two ways, such
      as "3 x 4") are shown without a wait, so they cannot push the first
-     speak() out of the tap and leave the rest unread. A part whose signs
-     could be read two ways stays on screen, as with the AI voice. */
-  const playOnDevice = React.useCallback(async (start) => {
+     speak() out of the tap and leave the rest unread. Resume repeats the
+     paused part from its start, including a part that stays on screen, so
+     that skip is Listen only. A part whose signs could be read two ways
+     stays on screen, as with the AI voice. */
+  const playOnDevice = React.useCallback(async (start, { skipToFirstVoice = false } = {}) => {
     halt();
     const segs = segsRef.current;
     if (!segs.length) return;
@@ -479,9 +481,10 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     const { signal } = ctrl;
     document.querySelectorAll("audio").forEach((a) => { if (!a.paused) a.pause(); });
     let spoke = false;
-    /* Nothing has been said yet, so every part before the first readable one
-       is passed over at once: speak() for that one runs in this same tap. */
-    const firstVoiced = segs.findIndex((x, j) => j >= start && voiceable(x.text));
+    /* On Listen, nothing has been said yet, so every part before the first
+       readable one is passed over at once: speak() for that one runs in this
+       same tap. Resume keeps the paused part and waits it out. */
+    const firstVoiced = skipToFirstVoice ? segs.findIndex((x, j) => j >= start && voiceable(x.text)) : -1;
     for (let i = start; i < segs.length && !signal.aborted; i++) {
       resumeAt.current = i;
       const text = segs[i].text;
@@ -511,8 +514,8 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     if (!signal.aborted && run.current === me) { run.current = null; resumeAt.current = 0; setActive(null); setSilent(false); setSource(null); setNote(null); setStatus("idle"); }
   }, [halt]);
 
-  const playFrom = React.useCallback(async (start) => {
-    if (mode !== "ai") return playOnDevice(start);
+  const playFrom = React.useCallback(async (start, opts) => {
+    if (mode !== "ai") return playOnDevice(start, opts);
     halt();
     const segs = segsRef.current, itemRef = refRef.current;
     if (!segs.length || !itemRef) return;
@@ -704,7 +707,7 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
 
   /* Listen and Resume are taps: unlock the shared player inside them,
      before any waiting, so the audio that follows is allowed. */
-  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0); }, [playFrom]);
+  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0, { skipToFirstVoice: true }); }, [playFrom]);
   /* Pause stops at the current part; resume repeats that part from its
      start, so no sentence is heard in two halves. */
   const pause = React.useCallback(() => { halt(); setStatus("paused"); }, [halt]);

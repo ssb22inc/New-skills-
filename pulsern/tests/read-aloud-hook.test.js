@@ -511,10 +511,36 @@ describe("the device voice (the default)", () => {
     await tap("play");
     expect((await state()).spoken).toEqual(["Sodium 138."]);
     await tap("pause");
-    await tap("resume");   // resume is a tap too: the same part starts again inside it
+    await tap("resume");   // resume is a tap too: the same spoken part starts again inside it
     const s = await state();
     expect(s.spoken).toEqual(["Sodium 138.", "Sodium 138."]);
     expect(s.note).not.toBe("nodevice");
+  });
+
+  /* Astra review, PR #201: the in-tap skip of leading on-screen parts is
+     Listen only. Resume must repeat a paused middle part that stays on
+     screen, not jump to the next spoken one. */
+  it("on Resume, re-shows a paused middle part that stays on screen before reading the next part", async () => {
+    const segs = [SEGS[0], { id: "opt0", text: "0.1 milligrams per kilogram · 70 kg." }, SEGS[2]];
+    await DEVICE({ segments: segs, itemKey: "q:12", itemRef: null });
+    await tap("play");
+    await gap(500);
+    let s = await state();
+    expect(s.active).toBe("opt0");
+    expect(s.silent).toBe(true);
+    expect(s.spoken).toEqual(["Which value is the priority?"]);
+    await tap("pause");
+    await tap("resume");
+    s = await state();
+    expect(s.active).toBe("opt0");
+    expect(s.silent).toBe(true);
+    expect(s.source).toBe("screen");
+    expect(s.status).toBe("playing");
+    expect(s.spoken).toEqual(["Which value is the priority?"]);
+    await gap(3500);
+    s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?", "Sodium 138."]);
+    expect(s.status).toBe("idle");
   });
 
   it("still waits out a part that stays on screen when nothing after it can be read", async () => {
