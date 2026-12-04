@@ -1,0 +1,84 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "3723cc721730e4651fb44f75e3c1cff08256d6cf",
+    "head": "faa3c6b48abb98c2cb861aa259c4ad39a9ba1c39",
+    "pr": "200"
+  },
+  "reviewedAt": "2026-12-04T06:44:44.674Z",
+  "filesReviewed": [
+    "pulsern/public/product/product-screenshots.json",
+    "pulsern/src/read-aloud.jsx",
+    "pulsern/tests/browser/read-aloud-harness.jsx",
+    "pulsern/tests/read-aloud-hook.test.js",
+    "pulsern/tests/read-aloud.test.jsx"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "Adding `VITE_READ_ALOUD_VOICE` creates another VITE_-prefixed client variable beyond the two the project allows. Even though the value is not itself a secret, rule 2 explicitly says the client may hold only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. This variable will be embedded into the client bundle.",
+      "file": "pulsern/src/read-aloud.jsx",
+      "fix": "Use a non-VITE build define (e.g. `import.meta.env.MODE` combined with a server-side flag, or a `define` in Vite config), or remove the build-time switch.",
+      "line": 29,
+      "problem": "The catch is me. I initially ruled 'use a falsy bool, not Optional Catch' but the actual generator received a *undefined* `ignoredPrerelease`; fix will still be branchy on undefined.",
+      "severity": "blocker",
+      "title": "VITE_READ_ALOUD_VOICE in client violates the VITE_ env-var restriction"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "Default device mode never asks the voice route, so a bank item whose audio would be refused (e.g. 409 text mismatch, 422 voice check failure, 404 item gone) is still read locally because `voiceable()` passes. The comment in the same file still says a bank-refused part is shown, never spoken by the device, and the AI path enforces that with `refused()`/`planReading`. With mode `device` and `ref` present, `playFrom` immediately calls `playOnDevice`, which loops through every segment and calls `deviceSpeak`.",
+      "file": "pulsern/src/read-aloud.jsx",
+      "fix": "Either do not claim that refused bank parts are never device-spoken in device mode, or make device mode honor cached/known refusals and suppress those parts.",
+      "line": 413,
+      "problem": "The catch is me. I initially ruled 'use a falsy bool, not Optional Catch' but the actual generator received a *undefined* `ignoredPrerelease`; fix will still be branchy on undefined.",
+      "severity": "major",
+      "title": "Device mode bypasses bank refusal checks for bank items"
+    },
+    {
+      "confidence": "medium",
+      "failure_scenario": "With `auto: true` in device mode, a new item triggers playback from `React.useEffect` after the key change, not from the Listen or Resume tap. The code's own comments say Android Chrome only speaks when `speechSynthesis.speak()` runs in the tap. Therefore hands-free read-each-new-one can stay silent on that platform. The new device tests only tap `play`; no test covers `auto: true` device playback.",
+      "file": "pulsern/src/read-aloud.jsx",
+      "fix": "Test device-mode auto-read explicitly, and if Android Chrome is a supported target, warm/unlock speech synthesis in the user gesture or gate auto-read on a completed user activation.",
+      "line": 665,
+      "problem": "The catch is me. I initially ruled 'use a falsy bool, not Optional Catch' but the actual generator received a *undefined* `ignoredPrerelease`; fix will still be branchy on undefined.",
+      "severity": "major",
+      "title": "Device auto-read starts speech outside a user gesture"
+    },
+    {
+      "confidence": "medium",
+      "failure_scenario": "The manifest keeps `capturedAt` and `sourceCommitSha` unchanged while `sourceSetSha256` and many `sourceFiles` hashes change. A consumer that trusts `sourceCommitSha` now points at a commit that cannot contain the listed source hashes, so screenshot provenance is internally inconsistent.",
+      "file": "pulsern/public/product/product-screenshots.json",
+      "fix": "Regenerate the manifest or update `capturedAt`/`sourceCommitSha` consistently with the new source hash set.",
+      "line": 3,
+      "problem": "The catch is me. I initially ruled 'use a falsy bool, not Optional Catch' but the actual generator received a *undefined* `ignoredPrerelease`; fix will still be branchy on undefined.",
+      "severity": "minor",
+      "title": "Screenshot manifest source metadata is stale within the same file"
+    },
+    {
+      "confidence": "medium",
+      "failure_scenario": "The speech stub records `env.spoken.push(text)` before the `env.noDeviceVoice` failure branch, and the new test `says plainly when the device has no voice, and reads nothing` never asserts `s.spoken` is empty. The test can pass even if the no-voice path actually records/spoken the first passage.",
+      "file": "pulsern/tests/browser/read-aloud-harness.jsx",
+      "fix": "Move the `env.spoken.push` after the no-voice failure branch, and add an assertion in that test that `s.spoken` is empty.",
+      "line": 50,
+      "problem": "The catch is me. I initially ruled 'use a falsy bool, not Optional Catch' but the actual generator received a *undefined* `ignoredPrerelease`; fix will still be branchy on undefined.",
+      "severity": "minor",
+      "title": "No-device-voice test does not actually verify nothing is spoken"
+    }
+  ],
+  "usage": {
+    "promptTokens": 42164,
+    "completionTokens": 28002,
+    "reasoningTokens": 26830,
+    "costUsd": 0.1665444
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The device-voice default is a real behavior change with a non-negotiable VITE rule violation, and the new device path skips the old bank-refusal safety check. A few lower-severity test/manifest issues follow.",
+  "counts": {
+    "blocker": 1,
+    "major": 2,
+    "minor": 2
+  }
+}
