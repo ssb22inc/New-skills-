@@ -1,0 +1,31 @@
+{
+  "id": "tonicity",
+  "title": "IV fluid tonicity",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:45:35.156Z",
+  "images": 14,
+  "key": "fafab01aa7d78a0a",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "consistency",
+      "where": "Images 1, 5, 6, 8, 12 and 13: bag table; step 'bags'; fact 5",
+      "title": "The osmolarity table uses tonicity labels",
+      "problem": "The heading promises classification by in-bag osmolarity, but the rows say 'Isotonic', 'Hypotonic' and 'Hypertonic'. Those describe tonicity, not osmolarity—the distinction this explainer explicitly teaches. D5W's conventional NCLEX 'isotonic' label is an approximation, not a statement that its measured osmolarity equals plasma osmolarity.",
+      "fix": "Rename the heading 'Conventional NCLEX bag labels' and retain the dextrose qualification. Alternatively, use osmolarity terminology and explicitly identify approximate classifications. Apply the same wording to fact 5 and the step caption, narration and text alternative.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.281786
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No clinical blocker found. One terminology inconsistency remains in the bag table.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}

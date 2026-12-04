@@ -1,0 +1,21 @@
+{
+  "id": "tonicity",
+  "title": "IV fluid tonicity",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:17:53.157Z",
+  "images": 14,
+  "key": "c5db727c26e817cf",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.311956
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No substantiated errors found in the supplied tonicity images, captions, narration scripts, or relevant rendering logic. The diagram has no value-dependent clinical branches.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

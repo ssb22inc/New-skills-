@@ -1,0 +1,21 @@
+{
+  "id": "potassium",
+  "title": "Potassium & the ECG",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T08:42:55.412Z",
+  "images": 16,
+  "key": "ddd0fb44af8a5475",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.3100285
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No substantiated problems found in the supplied potassium images, clinical claims, scripts, or classification logic, including boundary and extreme-value branches. Actual audio recordings were not supplied, so recording-to-script agreement could not be verified.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

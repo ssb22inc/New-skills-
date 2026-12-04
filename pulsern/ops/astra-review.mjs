@@ -546,6 +546,22 @@ export function validateResult(obj) {
   return obj;
 }
 
+/* A clean answer must be a finished review, not the start of one. Twice on
+   PR #200 the model answered {"assessment": "I need to review this... Let
+   me look for real defects", "findings": []} in about 50 tokens: valid
+   JSON, no findings, and no review behind it. With no findings, an
+   assessment that only announces what it will do, or an answer far too
+   short to have read the change, is an unfinished review, not a PASS. */
+export const MIN_CLEAN_COMPLETION_TOKENS = 300;
+const ANNOUNCES = /^\s*(?:i\s+(?:need|will|have|want|am\s+going|should|must)\s+to\b|i'll\b|let\s+me\b|need\s+to\b|first,?\s+i\b)|\blet\s+me\s+(?:look|check|review|find|examine|read)\b|\bneed\s+to\s+find\b/i;
+export function unfinishedClean(parsed, usage) {
+  if (parsed.findings.length) return null;
+  if (ANNOUNCES.test(parsed.assessment)) return "its assessment announces a review instead of giving one";
+  const out = usage?.completionTokens;
+  if (Number.isFinite(out) && out < MIN_CLEAN_COMPLETION_TOKENS) return `it is ${out} tokens long, too short to have reviewed the change`;
+  return null;
+}
+
 export function verdictFor(findings) {
   const counts = Object.fromEntries(SEVERITIES.map((s) => [s, 0]));
   for (const f of findings) counts[f.severity] += 1;
@@ -703,6 +719,14 @@ export async function runReview({ base, head, pr = null, outDir, rulesPath, cwd 
       try { parsed = parseReviewText(res.text); }
       catch (e) {
         report.error = `The ${p.label} review's answer could not be read as a review (${e.message}). The raw answer is kept in the .raw.json report.`;
+        report.rawAnswer = res.text;
+        report.verdict = "FAIL";
+        save();
+        return { code: 2, report };
+      }
+      const unfinished = unfinishedClean(parsed, res.usage);
+      if (unfinished) {
+        report.error = `The ${p.label} review found nothing, but ${unfinished}. An unfinished review is not a pass; the raw answer is kept in the .raw.json report.`;
         report.rawAnswer = res.text;
         report.verdict = "FAIL";
         save();
