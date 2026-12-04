@@ -1,0 +1,21 @@
+{
+  "id": "abg",
+  "title": "ABG: acid–base reading",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T20:04:12.363Z",
+  "images": 16,
+  "key": "a61a4059c0ef48d6",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.358921
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No confirmed actionable defects found in the supplied ABG screenshots, clinical text, or interpretation logic. This was a source-and-image review, not an executed test of every input. Recorded narration and the app-level NCSBN disclaimer were not available for verification.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

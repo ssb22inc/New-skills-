@@ -1,0 +1,40 @@
+{
+  "id": "tonicity",
+  "title": "IV fluid tonicity",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T20:11:50.937Z",
+  "images": 14,
+  "key": "520eb1077c9142aa",
+  "findings": [
+    {
+      "severity": "major",
+      "area": "accessibility",
+      "where": "Images 1, 6, 8 and 13, dextrose paragraphs; kit.jsx MIN_TEXT, Frame and T",
+      "title": "Dense teaching text shrinks below 12 px on narrow phones",
+      "problem": "The 13-unit text scales with the entire 360-unit SVG. At a 320 CSS-pixel viewport it renders at approximately 11.6 px, including the long dextrose explanation. Unlike the captions, this text also ignores the --read-size token. Testing SVG fontSize values against MIN_TEXT does not detect the smaller rendered text.",
+      "fix": "Move the prose into responsive HTML or reflow the SVG at narrow widths so teaching text retains a readable rendered minimum. Apply reading-size preferences to this content rather than only to captions, and test at 320 CSS pixels.",
+      "confidence": "high"
+    },
+    {
+      "severity": "minor",
+      "area": "pedagogy",
+      "where": "Images 1, 5, 6, 8, 12 and 13, bag-list row labels; fact 5",
+      "title": "The osmolarity table still uses tonicity terminology",
+      "problem": "The heading says the table classifies in-bag osmolarity, but its rows say isotonic, hypotonic and hypertonic. After explicitly teaching that osmolarity and tonicity differ, calling D5W 'isotonic in the bag' reintroduces that terminology conflation. The subsequent explanation gives its physiological behavior correctly.",
+      "fix": "Use approximately iso-osmolar, hypo-osmolar and hyperosmolar for the in-bag table. If retaining familiar nursing-study labels, identify them explicitly as conventional bag categories rather than definitions of tonicity.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.288401
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No clinical blocker found. Two presentation issues need correction. Live playback and recorded narration were not available for verification.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 1
+  }
+}

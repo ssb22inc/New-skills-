@@ -1,0 +1,31 @@
+{
+  "id": "tonicity",
+  "title": "IV fluid tonicity",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T19:38:44.092Z",
+  "images": 14,
+  "key": "a38e9c56618412c3",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "rules",
+      "where": "Images 1–4 and 8–11: solute dots; images 1, 2, 8 and 9: water legend. tonicity.jsx: Dot and Drop.",
+      "title": "Semitransparent teaching markers miss the specified contrast threshold",
+      "problem": "Drop renders teal at 85% opacity, producing approximately 3.9:1 contrast against the light card and 4.3:1 against the dark card—below the project's stated 4.5:1 minimum. Some solute dots also fall below that minimum because their 75%-opaque ink is composited over the shaded cell fill.",
+      "fix": "Use opaque, contrast-tested colors for these meaning-bearing markers. For solute dots, use a contrasting halo or flatter sample background if necessary. Test the markers against their actual composited backgrounds, not just the base card color.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.292231
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "One minor contrast-rule defect; no confirmed clinical error.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}

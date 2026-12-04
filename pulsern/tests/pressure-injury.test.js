@@ -65,3 +65,37 @@ describe("concept-only drawing", () => {
     expect(draw({ params: { stage } })).toBe(draw({}));
   });
 });
+
+/* Review of 2026-12-04 (pressure injury, major): the "layers" step put all
+   four stage definitions between the cross-sections and their caption, so on
+   a 360 px phone the caption began about 650 px down. The picture for that
+   step is now the heading, the cross-sections, the legend and the note; each
+   definition is shown on its own stage step. */
+describe("the anatomy step stays short on a phone", () => {
+  async function sliceHeight(stepKey) {
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { StepContext } = await import("../src/diagrams/kit.jsx");
+    const { pressureInjury } = await import("../src/diagrams/pressure-injury.jsx");
+    const step = pressureInjury.steps.find((s) => s.key === stepKey);
+    const html = renderToStaticMarkup(React.createElement(StepContext.Provider, { value: { stepKey, still: true, caption: step.caption } },
+      React.createElement(pressureInjury.Diagram, { focus: step.focus })));
+    // the diagram is 360 units wide, drawn at 100% of a 360 px phone: 1 unit = 1 px
+    return [...html.matchAll(/viewBox="0 [\d.]+ 360 ([\d.]+)"/g)].reduce((n, m) => n + Number(m[1]), 0);
+  }
+  it("does not focus any stage definition on the layers step", () => {
+    return import("../src/diagrams/pressure-injury.jsx").then(({ pressureInjury }) => {
+      const layers = pressureInjury.steps.find((s) => s.key === "layers");
+      expect(layers.focus.filter((id) => /^r\d$/.test(id))).toEqual([]);
+      for (const n of [1, 2, 3, 4]) expect(pressureInjury.steps.find((s) => s.key === `stage${n}`).focus).toContain(`r${n}`);
+    });
+  });
+  it("puts the layers caption within 420 px of the top on a 360 px phone", async () => {
+    expect(await sliceHeight("layers")).toBeGreaterThan(0);
+    expect(await sliceHeight("layers")).toBeLessThanOrEqual(420);
+  });
+  it("does not describe stage definitions the layers step does not show", async () => {
+    const { pressureStepDesc } = await import("../src/diagrams/pressure-injury.jsx");
+    expect(pressureStepDesc("layers")).not.toMatch(/full-thickness|partial-thickness|non-blanchable/i);
+  });
+});

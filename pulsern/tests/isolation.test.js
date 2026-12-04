@@ -55,3 +55,44 @@ describe("step descriptions carry what the step shows (Sol, round 11)", () => {
     expect(html).toMatch(/<desc[^>]*>Contact: spread by touch\. [^<]*VRE[^<]*scabies/);
   });
 });
+
+/* Review of 2026-12-04 (isolation, major): "Chickenpox or zoster: cover
+   lesions" hid the zoster rule. The diagram now shows, and narrates, when
+   shingles needs airborne plus contact and when standard precautions do. */
+describe("shingles (zoster) is not one answer", () => {
+  it("shows all three cases on the diagram, in the player step, its caption and its narration", async () => {
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { isolation } = await import("../src/diagrams/isolation.jsx");
+    const html = renderToStaticMarkup(React.createElement(isolation.Diagram, {}));
+    const flat = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(flat).toMatch(/Disseminated: airborne and contact precautions/);
+    expect(flat).toMatch(/Localized, immunocompromised client: airborne and contact precautions until dissemination is ruled out/);
+    expect(flat).toMatch(/Localized, immunocompetent client: standard precautions, with the lesions covered/);
+    const step = isolation.steps.find((s) => s.key === "zoster");
+    expect(step, "a zoster step").toBeTruthy();
+    expect(step.focus).toContain("zoster");
+    for (const text of [step.caption, step.narration, step.desc]) {
+      expect(text).toMatch(/disseminated/i);
+      expect(text).toMatch(/immunocompromised/i);
+      expect(text).toMatch(/immunocompetent/i);
+      expect(text).toMatch(/standard precautions/i);
+    }
+    // the whole-diagram description carries it too
+    expect(html).toMatch(/<desc[^>]*>[^<]*localized zoster in an immunocompetent client needs standard precautions/);
+  });
+  it("never says all shingles is airborne, and keeps lesion cover as the immunocompetent case only", async () => {
+    const { isolation } = await import("../src/diagrams/isolation.jsx");
+    const all = JSON.stringify([isolation.steps, isolation.facts]);
+    expect(all).not.toMatch(/(?<!localized )zoster[^."]*needs? airborne(?! and contact)/i);
+  });
+  it("draws the panel inside the canvas, so no row or panel overlaps it", async () => {
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { isolation } = await import("../src/diagrams/isolation.jsx");
+    const html = renderToStaticMarkup(React.createElement(isolation.Diagram, {}));
+    const vb = Number(/viewBox="0 0 360 ([\d.]+)"/.exec(html)[1]);
+    const ys = [...html.matchAll(/<rect[^>]*\by="([\d.]+)"[^>]*\bheight="([\d.]+)"/g)].map((m) => Number(m[1]) + Number(m[2]));
+    expect(Math.max(...ys)).toBeLessThanOrEqual(vb);
+  });
+});

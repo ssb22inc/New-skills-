@@ -1,0 +1,21 @@
+{
+  "id": "isolation",
+  "title": "Isolation precautions",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T20:16:20.208Z",
+  "images": 16,
+  "key": "9a07cafbb9fff1e8",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.3035685
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No confirmed clinical errors, image–text mismatches, or rule violations found in the isolation diagram. The isolation renderer has no value-dependent clinical branches. Recorded audio and live browser behavior were not verified.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

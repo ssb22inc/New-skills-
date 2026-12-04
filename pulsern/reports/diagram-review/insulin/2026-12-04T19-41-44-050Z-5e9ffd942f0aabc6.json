@@ -1,0 +1,31 @@
+{
+  "id": "insulin",
+  "title": "Insulin action times",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T19:41:44.050Z",
+  "images": 16,
+  "key": "5e9ffd942f0aabc6",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "accessibility",
+      "where": "Images 9–13 and 15; `Curve` amber peak bands beneath the curve strokes",
+      "title": "Dark-theme peak segments miss the required 4.5:1 contrast",
+      "problem": "The accent curve (#8CDCC8) crosses a 55%-opaque amber band (#D9A24E). Against the composited band and area fills, local contrast is approximately 3.0–3.2:1, not the 4.5:1 claimed in the source comment and required by the project. This affects the peak segments, not the surrounding text.",
+      "fix": "Reduce the amber band's opacity or add a card-colored halo beneath the curve stroke. Verify contrast against the final composited background, including overlapping fills, rather than against the card token alone.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.3261335
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "One contrast defect needs correction. No clinical-range or peak-window arithmetic error identified.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}
