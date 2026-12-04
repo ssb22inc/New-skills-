@@ -1,0 +1,31 @@
+{
+  "id": "abg",
+  "title": "ABG: acid–base reading",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:36:10.635Z",
+  "images": 16,
+  "key": "65f826878a71eebc",
+  "findings": [
+    {
+      "severity": "major",
+      "area": "pedagogy",
+      "where": "abg.jsx: interpretAbg(), compensation === \"unclear\" branch; step \"compensation\"; images 6 and 14",
+      "title": "A prior abnormal pH is not required for compensation",
+      "problem": "The output contrasts “a mild disorder whose pH never left the range” with “one already compensated,” then says the values cannot distinguish them. These are not mutually exclusive: compensatory responses can occur while pH and the compensating value remain within their population reference ranges. The supplied test case 7.36 / 36 / 19.7 illustrates this: Winter's expected PaCO₂ is approximately 35.6–39.6 mmHg, so 36 is compatible with appropriate respiratory compensation. Whether pH was previously outside 7.35–7.45 is not the deciding criterion.",
+      "fix": "Separate the reference-range teaching label from the physiologic assessment. For this case, say “Metabolic acidosis; PaCO₂ is compatible with expected respiratory compensation despite remaining within its reference range.” If retaining an indeterminate reference-only compensation label, qualify that label specifically. Remove the “never left the range versus already compensated” distinction; retain the warning that formula compatibility does not exclude a mixed disorder.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.344526
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "One substantive teaching problem remains: the interpreter confuses whether pH previously left the reference range with whether physiologic compensation is occurring. The pictured example and gauge positions are coherent.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 0
+  }
+}

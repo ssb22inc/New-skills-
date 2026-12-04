@@ -1,0 +1,31 @@
+{
+  "id": "pressure-injury",
+  "title": "Pressure injury stages",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:53:50.298Z",
+  "images": 16,
+  "key": "331b2226dffd0824",
+  "findings": [
+    {
+      "severity": "major",
+      "area": "pedagogy",
+      "where": "Images 2 and 10; step \"layers\"; focus entries r1–r4",
+      "title": "Stage definitions separate the anatomy illustration from its explanation",
+      "problem": "The anatomy-introduction step inserts all four complete staging definitions between the cross-sections and the layer caption. At 360 CSS pixels wide, the caption begins roughly 650 pixels down the component, with controls farther below. On a short phone viewport, the explanation is offscreen while timed playback can continue. Students must scroll past material that subsequent steps introduce individually to reach the explanation of the picture.",
+      "fix": "Remove r1–r4 from the \"layers\" focus list. Retain the heading, cross-sections, legend and non-progression note; show each staging definition in its corresponding stage step.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.298941
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "The initial explainer step needs a layout revision. No clinical staging blocker identified.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 0
+  }
+}

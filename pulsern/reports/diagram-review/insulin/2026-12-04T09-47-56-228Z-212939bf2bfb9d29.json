@@ -1,0 +1,21 @@
+{
+  "id": "insulin",
+  "title": "Insulin action times",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:47:56.228Z",
+  "images": 16,
+  "key": "212939bf2bfb9d29",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.2938785
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No substantiated error found in the supplied insulin images, captions, narration scripts or calculation branches, including midnight crossings and peakless glargine. Actual audio recordings were not supplied and could not be checked.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}
