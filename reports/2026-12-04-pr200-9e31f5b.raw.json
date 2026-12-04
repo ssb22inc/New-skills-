@@ -1,0 +1,34 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "3723cc721730e4651fb44f75e3c1cff08256d6cf",
+    "head": "9e31f5b1fb3888205c87d99ac8a41b00fcee1907",
+    "pr": "200"
+  },
+  "reviewedAt": "2026-12-04T07:10:08.455Z",
+  "filesReviewed": [
+    "pulsern/CLAUDE.md",
+    "pulsern/public/product/product-screenshots.json",
+    "pulsern/src/read-aloud.jsx",
+    "pulsern/tests/browser/read-aloud-harness.jsx",
+    "pulsern/tests/read-aloud-hook.test.js",
+    "pulsern/tests/read-aloud.test.jsx"
+  ],
+  "skipped": [],
+  "findings": [],
+  "usage": {
+    "promptTokens": 49281,
+    "completionTokens": 39,
+    "reasoningTokens": 0,
+    "costUsd": 0.06520536
+  },
+  "error": null,
+  "verdict": "PASS",
+  "assessment": "The change switches read-aloud default from AI voice to device voice, with VOICE constant. Need to find real defects.",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}
