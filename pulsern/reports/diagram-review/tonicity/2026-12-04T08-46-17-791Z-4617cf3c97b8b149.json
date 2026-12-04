@@ -1,0 +1,31 @@
+{
+  "id": "tonicity",
+  "title": "IV fluid tonicity",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T08:46:17.791Z",
+  "images": 14,
+  "key": "4617cf3c97b8b149",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "consistency",
+      "where": "Images 1, 5, 6, 8, 12 and 13; 'Bags by in-bag osmolarity' row labels; LISTS and listsText()",
+      "title": "Osmolarity categories still use tonicity labels",
+      "problem": "The table is explicitly sorted by osmolarity but labels its rows 'Isotonic,' 'Hypotonic' and 'Hypertonic.' That reintroduces the terminology conflation the explainer otherwise correctly distinguishes, particularly for D5W.",
+      "fix": "Use 'Approximately iso-osmolar,' 'Hypo-osmolar' and 'Hyperosmolar' for these rows. Explain once that nursing exam tables commonly call these the in-bag isotonic/hypotonic/hypertonic categories. Update the text alternatives to match.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.261931
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "One minor terminology inconsistency remains. No clinical blocker identified in the supplied tonicity content or rendering logic.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}

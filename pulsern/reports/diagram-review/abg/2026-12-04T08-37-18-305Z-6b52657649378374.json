@@ -1,0 +1,31 @@
+{
+  "id": "abg",
+  "title": "ABG: acid–base reading",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T08:37:18.305Z",
+  "images": 16,
+  "key": "6b52657649378374",
+  "findings": [
+    {
+      "severity": "major",
+      "area": "accessibility",
+      "where": "Images 1 and 9, inline SVG description; abg.jsx: ABG_METHOD_DESC and Frame desc, especially params === null",
+      "title": "Screen-reader description drops the compensation guardrails",
+      "problem": "The SVG exposes its supplied description as an image, rather than making the visible RULES panel available as ordinary text. ABG_METHOD_DESC gives the respiratory compensation equations but omits the PaCO₂ ≈80 applicability limit, the acute bicarbonate ceiling of about 30–32, and the respiratory-alkalosis bicarbonate floor of about 12–15. Screen-reader users therefore receive unrestricted equations where sighted students receive explicit extrapolation warnings. Concept-only mode also omits the visible oxygenation warning.",
+      "fix": "Generate the inline description from the same shared rule text used by the visible RULES panel and the limits step. Include its applicability limits and caveats, and append the oxygenation warning in both populated and concept-only modes.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.357891
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "Needs revision: the inline diagram’s text alternative omits material interpretation limits.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 0
+  }
+}
