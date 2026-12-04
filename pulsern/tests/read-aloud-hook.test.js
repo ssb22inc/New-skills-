@@ -451,3 +451,63 @@ describe("exhibits while being read", () => {
     expect(panels[0].open).toBe(false); // their choice stands
   });
 });
+
+describe("the device voice (the default)", () => {
+  const DEVICE = (props) => render({ ...props, voice: "device" });
+  it("reads any item, bank or not, with the device voice, in order, without asking the server", async () => {
+    await DEVICE({ segments: SEGS, itemKey: "q:local", itemRef: null });
+    expect((await state()).available).toBe(true);
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?"]); // the first part starts inside the tap
+    expect(s.source).toBe("device");
+    expect(s.active).toBe("stem");
+    await gap(1500);
+    s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?", "Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+    expect(await pending()).toEqual([]);
+    expect(s.played).toEqual([]);
+  });
+
+  it("shows a part whose signs could be read two ways, and reads the rest", async () => {
+    const segs = [SEGS[0], { id: "opt0", text: "0.1 milligrams per kilogram · 70 kg." }, SEGS[2]];
+    await DEVICE({ segments: segs, itemKey: "q:2", itemRef: REF(2) });
+    await tap("play");
+    await gap(500);
+    let s = await state();
+    expect(s.active).toBe("opt0");
+    expect(s.silent).toBe(true);
+    await gap(3500);
+    s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?", "Sodium 138."]);
+  });
+
+  it("says plainly when the device has no voice, and reads nothing", async () => {
+    await strict({ noDeviceVoice: true });
+    await DEVICE({ segments: SEGS, itemKey: "q:3", itemRef: null });
+    await tap("play");
+    await gap(300);
+    const s = await state();
+    expect(s.status).toBe("unavailable");
+    expect(s.note).toBe("nodevice");
+    const bar = await T(() => window.T.barText());
+    expect(bar.text).toContain(bar.notes.nodevice);
+  });
+
+  it("stops reading when the student moves to the next item", async () => {
+    await strict({ speechMs: 2000 });
+    await DEVICE({ segments: SEGS, itemKey: "q:4", itemRef: null });
+    await tap("play");
+    await DEVICE({ segments: SEGS, itemKey: "q:5", itemRef: null });
+    await gap(2500);
+    const s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?"]);
+    expect(s.status).toBe("idle");
+  });
+
+  it("has no Listen when there is nothing to read", async () => {
+    await DEVICE({ segments: [], itemKey: "off", itemRef: null });
+    expect((await state()).available).toBe(false);
+  });
+});

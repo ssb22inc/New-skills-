@@ -98,8 +98,8 @@ const urlFor = (p) => `https://signed.example/${p.body.ref.id}/${p.body.seg}`;
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 10)); };
 
 let reader = null;
-function Harness({ segments, itemKey, itemRef }) {
-  reader = mod.useReadAloud(segments, itemKey, itemRef);
+function Harness({ segments, itemKey, itemRef, voice = "ai" }) {
+  reader = mod.useReadAloud(segments, itemKey, itemRef, { voice });
   return null;
 }
 let root = createRoot(document.getElementById("host"));

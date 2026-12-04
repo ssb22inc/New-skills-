@@ -12,7 +12,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { questionSegments, feedbackSegments, caseIntroSegments, caseStepSegments, cardSegments, speakable, scriptFor, validResult, partOf, PART_MAX, questionFeedbackSegments, caseFeedbackSegments, itemParts, voiceable, hasSpeakablePassage } from "../src/read-aloud-script.js";
-import { ReadAloudBar, ra, RATES, loadPrefs, makeVoiceClient, URL_TTL_MS, shouldAutoRead, planReading, readingMs, NOTES, createWarmCache, speechChunks } from "../src/read-aloud.jsx";
+import { ReadAloudBar, ra, RATES, loadPrefs, makeVoiceClient, URL_TTL_MS, shouldAutoRead, planReading, readingMs, NOTES, createWarmCache, speechChunks, VOICE } from "../src/read-aloud.jsx";
 import { unspeakableItems } from "../ops/audit-speakable.mjs";
 import { speak, speechKey, validRequest, canonicalRef, voiceCheck, clinicalUnits, quotaDay, QUOTA_TZ, SPEAK_MAX, QUEUE_ENTRY_MAX, BUCKET, TTS, MARIN_TTS, SIGNED_SECONDS, LIMITS, REJECTION_DAYS, CLAIM_WAIT, CLAIM_LEASE_MS, PASSAGE_WAIT, PASSAGE_LEASE_MS, PASSAGE_WORK_MS, CALL, claimPassage, releasePassage } from "../api/_speak.js";
 import { QA_VERSION } from "../ops/narrate-lib.mjs";
@@ -511,6 +511,10 @@ describe("the controls", () => {
 
   it("renders nothing for an item with no voice (not in the bank)", () => {
     expect(renderToStaticMarkup(<ReadAloudBar reader={reader({ available: false })} />)).toBe("");
+    // the device voice: no "AI voice is being prepared" note while it reads, and a plain note when the device cannot speak
+    expect(renderToStaticMarkup(<ReadAloudBar reader={reader({ mode: "device", status: "playing", source: "device" })} />)).not.toContain(NOTES.device.replace("'", "&#x27;"));
+    expect(renderToStaticMarkup(<ReadAloudBar reader={reader({ mode: "device", status: "playing", source: "device" })} />)).toContain("Device voice");
+    expect(renderToStaticMarkup(<ReadAloudBar reader={reader({ mode: "device", status: "unavailable", note: "nodevice" })} />)).toContain(NOTES.nodevice.replace(/'/g, "&#x27;"));
   });
 
   it("highlights only the part being read", () => {
@@ -547,11 +551,16 @@ describe("the controls", () => {
     expect(planReading(segs, [{ status: 422 }, { status: 422 }, { status: 422 }]).steps.every((s) => s.silent && !s.url)).toBe(true);
   });
 
-  it("uses the device voice only as a last resort, and never for a part that could be read two ways", () => {
+  it("never lets the device voice read a part that could be read two ways", () => {
     const src = readFileSync(new URL("../src/read-aloud.jsx", import.meta.url), "utf8");
-    // every device-speech call goes through readOnDevice, behind voiceable()
-    expect(src.match(/deviceSpeak\(/g)).toHaveLength(3); // its definition, the Listen tap, and the later-part fallback
-    expect(src).toMatch(/if \(voiceable\(text\)\) \{\s*setSilent\(false\); setSource\("device"\)/);
+    // its definition, the AI voice's Listen tap and later-part fallback, and the device-voice reader
+    expect(src.match(/deviceSpeak\(/g)).toHaveLength(4);
+    // both readers speak only behind voiceable()
+    expect(src.match(/if \(voiceable\(text\)\) \{\s*setSilent\(false\); setSource\("device"\)/g)).toHaveLength(2);
+  });
+
+  it("reads with the device voice unless the AI voice is switched on at build time", () => {
+    expect(VOICE).toBe("device");
   });
 
   it("reads the device voice sentence by sentence without splitting a number", () => {
