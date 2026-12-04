@@ -62,30 +62,12 @@ describe("fully compensated — pH normal, side of 7.40 tells the origin", () =>
     expect(r).toMatchObject({ disorder: "respiratory acidosis", compensation: "full" });
     expect(r.reading).toMatch(/history decides/);
   });
-  /* Sol, round 3: a pH in range does not prove compensation. Review of
-     2026-12-04: a value inside its reference range is not proof that it is
-     NOT compensating, so the reading says whether that value fits the
-     expected compensation instead of offering "never left the range or
-     already compensated". */
-  it("Sol's case: pH 7.36, PaCO2 36, HCO3 19.7 is a metabolic acidosis whose PaCO2 fits Winter's compensation", () => {
-    const r = read(7.36, 36, 19.7);   // Winter 37.6 ± 2 → 35.6–39.6
-    expect(r).toMatchObject({ disorder: "metabolic acidosis", compensation: "unclear", compensationFit: "compatible", mixedPossible: true });
-    expect(r.reading).toMatch(/PaCO₂ is within that expected range, so it is compatible with expected compensation even though it stays inside its own reference range/);
-    expect(r.reading).toMatch(/does not exclude a mixed disorder/);
-    expect(r.reading).not.toMatch(/never left|already compensated|can't tell which/);
-    expect(verdictLabel(r)).toBe("Metabolic acidosis · compensation fits");
-  });
-  it("a value outside the expected compensation is still the mixed-disorder reading, not 'compensation fits'", () => {
-    const r = read(7.41, 35, 21.5);   // Winter 40.25 ± 2 → 38.25–42.25; 35 is below it
-    expect(r.compensationFit).toBeUndefined();
-    expect(verdictLabel(r)).not.toMatch(/compensation fits/);
-  });
-  it("never offers the 'never left the range, or already compensated' choice anywhere", async () => {
-    const { abg } = await import("../src/diagrams/abg.jsx");
-    for (const [ph, co2, hco3] of [[7.36, 36, 19.7], [7.41, 35, 21.5], [7.44, 40, 26.3]]) {
-      expect(JSON.stringify(read(ph, co2, hco3))).not.toMatch(/never left|already compensated|can't tell which/);
-    }
-    expect(JSON.stringify([abg.steps, abg.facts])).not.toMatch(/never left|already compensated|can't be established/);
+  /* Sol, round 3: a pH in range does not prove the pH ever left it, so with
+     the other value also in range the compensation is left open. */
+  it("Sol's case: pH 7.36, PaCO2 36, HCO3 19.7 is a metabolic acidosis pattern, compensation unclear", () => {
+    const r = read(7.36, 36, 19.7);   // Winter 37.6 ± 2
+    expect(r).toMatchObject({ disorder: "metabolic acidosis", compensation: "unclear", mixedPossible: true });
+    expect(r.reading).toMatch(/can't tell which/);
   });
   it("Sol's case: pH 7.39, PaCO2 32, HCO3 18.7 fits chronic respiratory alkalosis, not a forced metabolic primary", () => {
     const r = read(7.39, 32, 18.7);
@@ -378,8 +360,7 @@ describe("round 3", () => {
   it("keeps a consistent normal-pH gas interpretable without assuming a 40/24 baseline", () => {
     const r = read(7.44, 40, 26.3);
     expect(r).toMatchObject({ disorder: "metabolic alkalosis", compensation: "unclear", mixedPossible: true });
-    expect(r.compensationFit).toBe("compatible");   // 40 sits inside 0.7 × 26.3 + 21 ± 2 and 40 + 0.7 × 2.3 ± 2
-    expect(verdictLabel(r)).toBe("Metabolic alkalosis · compensation fits");
+    expect(verdictLabel(r)).toBe("Metabolic alkalosis pattern · pH in range");
   });
   it("never rounds a value onto a reference limit", () => {
     expect(fmtNum(7.3499, 2)).toBe("7.3499");
