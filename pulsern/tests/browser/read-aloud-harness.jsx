@@ -55,6 +55,8 @@ try {
   define("speak", (utterance) => {
     const text = String(utterance?.text ?? "");
     const mine = speechEpoch;
+    const inGesture = env.gesture;   // read now: the call itself must be inside the tap
+    if (inGesture && text) env.speechUnlocked = true;   // a speak() inside a tap unlocks speech for the page
     utterance._timer = setTimeout(() => {
       if (mine !== speechEpoch) return;
       if (text && env.failUtterance && ++utteranceCount === env.failUtterance) { utterance.onerror?.({ error: "synthesis-failed" }); return; }
@@ -62,6 +64,10 @@ try {
       /* Like Chrome on Android: speech needs the page to have had a tap
          (sticky user activation) when env.needsActivation is set. */
       if (text && env.needsActivation && !env.activated) { utterance.onerror?.({ error: "not-allowed" }); return; }
+      /* Stricter: the FIRST speak() has to run inside the tap (env.gestureOnly),
+         not merely after one; once one has, later parts may follow. A reader
+         that waits before its first speak() fails here, as on Android Chrome. */
+      if (text && env.gestureOnly && !inGesture && !env.speechUnlocked) { utterance.onerror?.({ error: "not-allowed" }); return; }
       if (text) env.spoken.push(text);
       speakingNow = utterance;
       utterance.onstart?.({});

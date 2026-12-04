@@ -485,6 +485,49 @@ describe("the device voice (the default)", () => {
     expect(s.spoken).toEqual(["Which value is the priority?", "Sodium 138."]);
   });
 
+  /* Codex review, PR #200: on Android Chrome speak() only works when it is
+     called inside the Listen tap. A first part that stays on screen used to
+     make the reader wait before any speak(), so the later parts were never
+     read and "no voice" was shown wrongly. */
+  it("starts speaking inside the tap when the first part stays on screen (3 x 4), and reads the rest", async () => {
+    await strict({ gestureOnly: true });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "Potassium 2.9." }, { id: "opt1", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:9", itemRef: null });
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9."]);   // spoken in the tap, not after the first part's wait
+    expect(s.note).not.toBe("nodevice");
+    expect(s.status).toBe("playing");
+    await gap(1500);
+    s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+  });
+
+  it("starts inside the tap after several leading parts that stay on screen, and again on Resume", async () => {
+    await strict({ gestureOnly: true, speechMs: 3000 });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "2x3" }, { id: "opt1", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:10", itemRef: null });
+    await tap("play");
+    expect((await state()).spoken).toEqual(["Sodium 138."]);
+    await tap("pause");
+    await tap("resume");   // resume is a tap too: the same part starts again inside it
+    const s = await state();
+    expect(s.spoken).toEqual(["Sodium 138.", "Sodium 138."]);
+    expect(s.note).not.toBe("nodevice");
+  });
+
+  it("still waits out a part that stays on screen when nothing after it can be read", async () => {
+    await strict({ gestureOnly: true });
+    await DEVICE({ segments: [{ id: "stem", text: "A 3 x 4 cm wound" }], itemKey: "q:11", itemRef: null });
+    await tap("play");
+    await gap(300);
+    const s = await state();
+    expect(s.spoken).toEqual([]);
+    expect(s.silent).toBe(true);
+    expect(s.note).toBe("silent");
+  });
+
   it("says plainly when the device has no voice, and reads nothing", async () => {
     await strict({ noDeviceVoice: true });
     await DEVICE({ segments: SEGS, itemKey: "q:3", itemRef: null });

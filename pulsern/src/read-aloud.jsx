@@ -461,8 +461,11 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
   }, []);
 
   /* Device voice: every part read by the device, in order, from the same
-     spelled-out words. The first part is spoken inside the Listen tap
-     (no wait before it), which Android Chrome requires. A part whose signs
+     spelled-out words. The first part that can be read is spoken inside the
+     Listen tap (no wait before it), which Android Chrome requires: parts
+     before it that stay on screen (signs that could be read two ways, such
+     as "3 x 4") are shown without a wait, so they cannot push the first
+     speak() out of the tap and leave the rest unread. A part whose signs
      could be read two ways stays on screen, as with the AI voice. */
   const playOnDevice = React.useCallback(async (start) => {
     halt();
@@ -476,6 +479,9 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     const { signal } = ctrl;
     document.querySelectorAll("audio").forEach((a) => { if (!a.paused) a.pause(); });
     let spoke = false;
+    /* Nothing has been said yet, so every part before the first readable one
+       is passed over at once: speak() for that one runs in this same tap. */
+    const firstVoiced = segs.findIndex((x, j) => j >= start && voiceable(x.text));
     for (let i = start; i < segs.length && !signal.aborted; i++) {
       resumeAt.current = i;
       const text = segs[i].text;
@@ -498,6 +504,7 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
         }
       }
       setSilent(true); setSource("screen"); setNote("silent");
+      if (i < firstVoiced) continue;   // still inside the tap: no wait before the first readable part
       await wait(readingMs(text, prefsRef.current.rate), signal);
       if (signal.aborted || run.current !== me) return;
     }
