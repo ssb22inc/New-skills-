@@ -461,10 +461,15 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
   }, []);
 
   /* Device voice: every part read by the device, in order, from the same
-     spelled-out words. The first part is spoken inside the Listen tap
-     (no wait before it), which Android Chrome requires. A part whose signs
-     could be read two ways stays on screen, as with the AI voice. */
-  const playOnDevice = React.useCallback(async (start) => {
+     spelled-out words. The first part that can be read is spoken inside the
+     Listen tap (no wait before it), which Android Chrome requires: parts
+     before it that stay on screen (signs that could be read two ways, such
+     as "3 x 4") are shown without a wait, so they cannot push the first
+     speak() out of the tap and leave the rest unread. Resume repeats the
+     paused part from its start, including a part that stays on screen, so
+     that skip is Listen only. A part whose signs could be read two ways
+     stays on screen, as with the AI voice. */
+  const playOnDevice = React.useCallback(async (start, { skipToFirstVoice = false } = {}) => {
     halt();
     const segs = segsRef.current;
     if (!segs.length) return;
@@ -476,14 +481,30 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     const { signal } = ctrl;
     document.querySelectorAll("audio").forEach((a) => { if (!a.paused) a.pause(); });
     let spoke = false;
+    /* On Listen, nothing has been said yet, so speak() for the first readable
+       part is called right here, in this same tap, before any wait or await.
+       The parts before it that stay on screen are then shown in order, each
+       with its highlight and note, once that speech has started. Resume
+       keeps the paused part and waits it out, with no early start. */
+    const firstVoiced = skipToFirstVoice ? segs.findIndex((x, j) => j >= start && voiceable(x.text)) : -1;
+    /* The one place the device voice is asked to speak. Only a part that
+       passed voiceable() reaches it: the early start picks its part with
+       voiceable(), the loop calls it behind voiceable(). */
+    const say = (text) => {
+      const h = { began: false };
+      h.done = deviceSpeak(text, prefsRef.current.rate, signal, () => { h.began = true; });
+      return h;
+    };
+    const early = firstVoiced > start ? say(segs[firstVoiced].text) : null;
     for (let i = start; i < segs.length && !signal.aborted; i++) {
       resumeAt.current = i;
       const text = segs[i].text;
       setActive(segs[i].id); setStatus("playing");
       if (voiceable(text)) {
         setSilent(false); setSource("device"); setNote(null);
-        let began = false;
-        const ok = await deviceSpeak(text, prefsRef.current.rate, signal, () => { began = true; });
+        const h = early && i === firstVoiced ? early : say(text);
+        const ok = await h.done;
+        const began = h.began;
         if (signal.aborted || run.current !== me) return;
         if (ok) { spoke = true; if (i < segs.length - 1) await wait(GAP_MS, signal); continue; }
         /* The voice started and then failed part-way: the device can speak,
@@ -504,8 +525,8 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     if (!signal.aborted && run.current === me) { run.current = null; resumeAt.current = 0; setActive(null); setSilent(false); setSource(null); setNote(null); setStatus("idle"); }
   }, [halt]);
 
-  const playFrom = React.useCallback(async (start) => {
-    if (mode !== "ai") return playOnDevice(start);
+  const playFrom = React.useCallback(async (start, opts) => {
+    if (mode !== "ai") return playOnDevice(start, opts);
     halt();
     const segs = segsRef.current, itemRef = refRef.current;
     if (!segs.length || !itemRef) return;
@@ -697,7 +718,7 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
 
   /* Listen and Resume are taps: unlock the shared player inside them,
      before any waiting, so the audio that follows is allowed. */
-  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0); }, [playFrom]);
+  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0, { skipToFirstVoice: true }); }, [playFrom]);
   /* Pause stops at the current part; resume repeats that part from its
      start, so no sentence is heard in two halves. */
   const pause = React.useCallback(() => { halt(); setStatus("paused"); }, [halt]);
