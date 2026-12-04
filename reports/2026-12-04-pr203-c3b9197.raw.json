@@ -1,0 +1,109 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "9ea1e724b7988d5c13e4ad2ecb2ab6f7c8a112c7",
+    "head": "c3b919787e9d4fee5895cd882b6519929deb03aa",
+    "pr": "203"
+  },
+  "reviewedAt": "2026-12-04T19:56:43.141Z",
+  "filesReviewed": [
+    "pulsern/reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.json",
+    "pulsern/reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.md",
+    "pulsern/reports/diagram-review/index.json",
+    "pulsern/reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.json",
+    "pulsern/reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.md",
+    "pulsern/reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.json",
+    "pulsern/reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.md",
+    "pulsern/reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.json",
+    "pulsern/reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.md",
+    "pulsern/reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.json",
+    "pulsern/reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.md",
+    "pulsern/reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.json",
+    "pulsern/reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.md",
+    "pulsern/src/diagrams/abg.jsx",
+    "pulsern/src/diagrams/isolation.jsx",
+    "pulsern/src/diagrams/narration.json",
+    "pulsern/src/diagrams/pressure-injury.jsx",
+    "pulsern/tests/abg.test.js",
+    "pulsern/tests/isolation.test.js",
+    "pulsern/tests/pressure-injury.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "severity": "blocker",
+      "file": "pulsern/src/diagrams/abg.jsx",
+      "line": null,
+      "title": "ABG candidate eligibility still excludes a compatible primary disorder",
+      "problem": "CANDIDATES.own() and the cands filter still require the driving value to be outside its reference range in the direction of the disorder. For { ph: 7.41, paco2: 35, hco3: 21.5 }, respiratory alkalosis is never considered because PaCO2 is not below 35, even though the taught chronic respiratory-alkalosis compensation rule makes HCO3 21.5-22 compatible at a PaCO2 of 35. The interpreter still tests only metabolic acidosis and reports a mixed disorder.",
+      "failure_scenario": "A student enters pH 7.41 / PaCO2 35 / HCO3 21.5 and the diagram asserts a mixed metabolic acidosis plus respiratory alkalosis rather than reporting a compatible compensated respiratory alkalosis with uncertainty/history-decides. This is the exact known blocker in the included review report, still live in post-change code.",
+      "fix": "Separate physiologic candidate eligibility from reference-range grading: retain compatible primary processes whose driving value is at or inside its reference interval, then report uncertainty or alternatives instead of defaulting to a mixed disorder solely from the cutoff. Add a regression test for this triad.",
+      "confidence": "high"
+    },
+    {
+      "severity": "blocker",
+      "file": "pulsern/tests/abg.test.js",
+      "line": null,
+      "title": "ABG test locks in the known-wrong mixed-disorder result",
+      "problem": "The new test 'a value outside the expected compensation...' asserts that read(7.41, 35, 21.5) has no compensationFit and does not label 'compensation fits'. This is exactly the case the adversarial review identified as a physiologically compatible compensated respiratory alkalosis. The test therefore passes under the incorrect code and would fail any correct fix that retains the compatible primary disorder.",
+      "failure_scenario": "CI stays green while the wrong clinical content ships, and the test actively prevents remediation of the review's blocker.",
+      "fix": "Change the expected result for this triad to require consideration of the compatible respiratory-alkalosis primary with explicit uncertainty/history language, not a forced mixed result.",
+      "confidence": "high"
+    },
+    {
+      "severity": "major",
+      "file": "pulsern/src/diagrams/abg.jsx",
+      "line": null,
+      "title": "Screen-reader compensation step still directs students to check the wrong value",
+      "problem": "abgStepDesc('compensation') says: 'pH in range with one value out, check that value against the expected compensation in the limits.' The antecedent of 'that value' is the abnormal primary value, but the limits check requires the other system's still-in-range value. For 7.36 / 36 / 19.7 the student must check PaCO2 36 against Winter's 35.6-39.6, not HCO3 19.7.",
+      "failure_scenario": "A screen-reader user following the written alternative checks the wrong ABG component and learns the compensation rule incorrectly, while sighted users see the corrected visible caption.",
+      "fix": "Explicitly say 'check the other system's still-in-range value against the expected compensation in the limits panel' and keep all alternatives generated from the same canonical wording.",
+      "confidence": "high"
+    },
+    {
+      "severity": "major",
+      "file": "pulsern/src/diagrams/abg.jsx",
+      "line": null,
+      "title": "Overview text alternative still says compensation cannot be established",
+      "problem": "ABG_METHOD_DESC still contains 'pH in range with only one value out means compensation cannot be established from these values.' This is the old rule the PR claims to retire: it contradicts the new interpretAbg() branch and the embedded comment, and it is the overview/concept-view accessible description. The new test only checks abg.steps and abg.facts, so it misses this string.",
+      "failure_scenario": "A student reading the diagram description gets an obsolete rule that directly conflicts with the computed verdict shown to sighted users for cases such as 7.36/36/19.7 or 7.44/40/26.3.",
+      "fix": "Update ABG_METHOD_DESC to distinguish a reference-range compensation label from compatibility with expected compensation, matching the wording in the visible caption and the new reading.",
+      "confidence": "high"
+    },
+    {
+      "severity": "major",
+      "file": "pulsern/src/diagrams/narration.json",
+      "line": null,
+      "title": "ABG compensation narration clip removed with no replacement",
+      "problem": "The diff removes the abg compensation entry from narration.json, and the step's narration text in abg.jsx changed, but no new clip or manifest entry is added. Every other step keeps an audio entry, so the manifest is now inconsistent with the diagram steps. Any consumer that reads narration.json for the step will find no compensated-step audio.",
+      "failure_scenario": "When the checked AI voice path is enabled, or if the player reads narration manifests directly, the compensation step has no audio and read-aloud skips or errors for that step. I could not fully verify the consumer in this diff, so confidence is medium.",
+      "fix": "Regenerate the audio for the changed ABG compensation narration and keep a matching entry in narration.json, or keep the old entry until a regenerated clip replaces it.",
+      "confidence": "medium"
+    },
+    {
+      "severity": "minor",
+      "file": "pulsern/src/diagrams/isolation.jsx",
+      "line": null,
+      "title": "Immunocompromised zoster branch leaves post-rule-out precautions implicit",
+      "problem": "ZOSTER's localized immunocompromised entry ends at 'airborne and contact precautions until dissemination is ruled out.' The learner-facing panel does not state what follows: standard precautions with lesions covered until dry and crusted. Fact 6 includes 'once dissemination is ruled out', but the diagram and narration do not.",
+      "failure_scenario": "A student asked what precautions apply after dissemination of localized zoster is ruled out must infer the answer from a fact list rather than from the diagram/step that explicitly teaches the branch.",
+      "fix": "Add the post-rule-out branch to ZOSTER, the panel text, step caption/narration, and STEP_DESC: once dissemination is ruled out, standard precautions with lesions covered until dry and crusted.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "promptTokens": 104834,
+    "completionTokens": 16317,
+    "reasoningTokens": 14922,
+    "costUsd": 0.20194786
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The PR leaves the reported ABG blocker in place and even adds a test that expects the wrong result. The compensation-step and overview text alternatives also remain incorrect, and the ABG narration manifest is now missing the changed step's audio. The isolation zoster change is mostly correct but leaves one branch implicit.",
+  "counts": {
+    "blocker": 2,
+    "major": 3,
+    "minor": 1
+  }
+}
