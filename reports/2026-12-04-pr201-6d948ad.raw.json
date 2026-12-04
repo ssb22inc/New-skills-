@@ -1,0 +1,42 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "f5721f4a72eedf19df34dd3a6b593b6b929e587c",
+    "head": "6d948ad4db725859945237a6a7aed5bcd3e8e5fa",
+    "pr": "201"
+  },
+  "reviewedAt": "2026-12-04T15:03:29.813Z",
+  "filesReviewed": [
+    "pulsern/src/read-aloud.jsx",
+    "pulsern/tests/browser/read-aloud-harness.jsx",
+    "pulsern/tests/read-aloud-hook.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "severity": "blocker",
+      "file": "pulsern/src/read-aloud.jsx",
+      "line": 486,
+      "title": "...",
+      "problem": "...",
+      "failure_scenario": "...",
+      "fix": "...",
+      "confidence": "medium"
+    }
+  ],
+  "usage": {
+    "promptTokens": 30630,
+    "completionTokens": 56080,
+    "reasoningTokens": 56000,
+    "costUsd": 0.271774
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "...",
+  "counts": {
+    "blocker": 1,
+    "major": 0,
+    "minor": 0
+  }
+}
