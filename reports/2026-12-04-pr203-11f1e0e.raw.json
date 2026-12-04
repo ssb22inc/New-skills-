@@ -1,0 +1,76 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "9ea1e724b7988d5c13e4ad2ecb2ab6f7c8a112c7",
+    "head": "11f1e0e37e305c8b881e7b7a448a67c10aad84c9",
+    "pr": "203"
+  },
+  "reviewedAt": "2026-12-04T20:01:45.044Z",
+  "filesReviewed": [
+    "pulsern/reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.json",
+    "pulsern/reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.md",
+    "pulsern/reports/diagram-review/index.json",
+    "pulsern/reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.json",
+    "pulsern/reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.md",
+    "pulsern/reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.json",
+    "pulsern/reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.md",
+    "pulsern/reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.json",
+    "pulsern/reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.md",
+    "pulsern/reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.json",
+    "pulsern/reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.md",
+    "pulsern/reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.json",
+    "pulsern/reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.md",
+    "pulsern/src/diagrams/isolation.jsx",
+    "pulsern/src/diagrams/pressure-injury.jsx",
+    "pulsern/tests/isolation.test.js",
+    "pulsern/tests/pressure-injury.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "If the release gate consumes the verdict field rather than the findings or counts, both the insulin and tonicity diagrams can publish with meaning-bearing graphics below the project-required 4.5:1 contrast, making the teaching markers hard or impossible for low-vision students to read.",
+      "file": "pulsern/reports/diagram-review/index.json",
+      "fix": "Do not mark these diagrams PASS until the source contrast issues are fixed and re-reviewed, or make the gate block any finding that records below-4.5:1 contrast for meaning-bearing graphics.",
+      "line": null,
+      "problem": "The updated index marks insulin and tonicity as PASS even though their new review reports document visible teaching markers below the required 4.5:1 contrast: insulin peak segments are about 3.0-3.2:1, and tonicity drop/marker contrast is about 3.9-4.3:1.",
+      "severity": "major",
+      "title": "Known sub-4.5:1 contrast defects are recorded as PASS"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A nursing student can infer that an immunocompromised client with localized zoster remains on airborne precautions after dissemination is ruled out, or miss that standard precautions with lesions covered then applies.",
+      "file": "pulsern/src/diagrams/isolation.jsx",
+      "fix": "Add the post-rule-out branch to the ZOSTER array, ZOSTER_TEXT, visible panel, caption, narration, and step description, such as: 'Once dissemination is ruled out: standard precautions, with lesions covered until dry and crusted.' Add a regression assertion for that branch.",
+      "line": null,
+      "problem": "The learner-facing ZOSTER panel, ZOSTER_TEXT, and zoster step caption/narration say localized zoster in an immunocompromised client needs airborne and contact precautions until dissemination is ruled out, but they never state what happens next. Fact 6 contains the post-rule-out standard-precaution branch, but the visible/player content stops at the rule-out point.",
+      "severity": "minor",
+      "title": "Localized-zoster post-rule-out branch is still missing from the learner-facing diagram and step"
+    },
+    {
+      "confidence": "medium",
+      "failure_scenario": "A future edit can attach lesion-cover language to disseminated or immunocompromised zoster cases and the test would still pass, so the test would report safety that no longer exists.",
+      "file": "pulsern/tests/isolation.test.js",
+      "fix": "Add explicit assertions that the disseminated and immunocompromised zoster texts do not contain standard-precaution or lesion-cover language, and that the immunocompetent branch does contain it.",
+      "line": null,
+      "problem": "The test named 'never says all shingles is airborne, and keeps lesion cover as the immunocompetent case only' only asserts a negative regex about 'needs airborne' not being followed by 'and contact'. It never checks that lesion-cover language appears only in the immunocompetent/standard-precaution branch.",
+      "severity": "minor",
+      "title": "Test claims to verify lesion cover is only for immunocompetent zoster but does not assert it"
+    }
+  ],
+  "usage": {
+    "promptTokens": 51930,
+    "completionTokens": 30903,
+    "reasoningTokens": 30099,
+    "costUsd": 0.02071367496
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The isolation and pressure-injury code changes address the major findings they target, but the PR is not release-clean as reviewed: it records known sub-4.5:1 contrast defects as PASS and leaves one learner-facing zoster branch implicit. A test also claims more coverage than it delivers.",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 2
+  }
+}
