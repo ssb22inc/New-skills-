@@ -498,50 +498,62 @@ describe("the device voice (the default)", () => {
     expect(s.spoken).toEqual(["Potassium 2.9."]);   // spoken in the tap, not after the first part's wait
     expect(s.note).not.toBe("nodevice");
     expect(s.status).toBe("playing");
-    await gap(1500);
+    await gap(2800);
     s = await state();
     expect(s.spoken).toEqual(["Potassium 2.9.", "Sodium 138."]);
     expect(s.status).toBe("idle");
   });
 
-  it("starts inside the tap after several leading parts that stay on screen, and again on Resume", async () => {
+  /* Astra review, PR #201: the early start must not hide the leading parts
+     that stay on screen. They still get their highlight and the "Read this
+     part on screen" note, in order, once the first speak() has started. */
+  it("still highlights and annotates leading on-screen parts after the first speak() starts in the tap", async () => {
+    await strict({ gestureOnly: true });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "2x3" }, { id: "opt1", text: "Potassium 2.9." }, { id: "opt2", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:13", itemRef: null });
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9."]);   // the first speak() ran in the tap
+    expect(s.note).not.toBe("nodevice");
+    expect(s.active).toBe("stem");                  // and the first leading part is already on screen
+    expect(s.silent).toBe(true);
+    expect(s.source).toBe("screen");
+    expect(s.note).toBe("silent");
+    const bar = await T(() => window.T.barText());
+    expect(bar.text).toContain(bar.notes.silent);
+    await gap(2000);
+    s = await state();
+    expect(s.active).toBe("opt0");                  // the next leading part, in order
+    expect(s.silent).toBe(true);
+    expect(s.note).toBe("silent");
+    await gap(2300);
+    s = await state();
+    expect(s.active).not.toBe("stem");
+    expect(s.active).not.toBe("opt0");
+    await gap(1500);
+    s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+  }, 20_000);
+
+  it("with several leading parts that stay on screen, Resume repeats the paused one from its start", async () => {
     await strict({ gestureOnly: true, speechMs: 3000 });
     const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "2x3" }, { id: "opt1", text: "Sodium 138." }];
     await DEVICE({ segments: segs, itemKey: "q:10", itemRef: null });
     await tap("play");
-    expect((await state()).spoken).toEqual(["Sodium 138."]);
+    expect((await state()).spoken).toEqual(["Sodium 138."]);   // the early start, inside the tap
+    expect((await state()).active).toBe("stem");
     await tap("pause");
-    await tap("resume");   // resume is a tap too: the same spoken part starts again inside it
+    await tap("resume");   // resume repeats the paused part from its start; speech is already unlocked
     const s = await state();
-    expect(s.spoken).toEqual(["Sodium 138.", "Sodium 138."]);
-    expect(s.note).not.toBe("nodevice");
-  });
-
-  /* Astra review, PR #201: the in-tap skip of leading on-screen parts is
-     Listen only. Resume must repeat a paused middle part that stays on
-     screen, not jump to the next spoken one. */
-  it("on Resume, re-shows a paused middle part that stays on screen before reading the next part", async () => {
-    const segs = [SEGS[0], { id: "opt0", text: "0.1 milligrams per kilogram · 70 kg." }, SEGS[2]];
-    await DEVICE({ segments: segs, itemKey: "q:12", itemRef: null });
-    await tap("play");
-    await gap(500);
-    let s = await state();
-    expect(s.active).toBe("opt0");
+    expect(s.active).toBe("stem");
     expect(s.silent).toBe(true);
-    expect(s.spoken).toEqual(["Which value is the priority?"]);
-    await tap("pause");
-    await tap("resume");
-    s = await state();
-    expect(s.active).toBe("opt0");
-    expect(s.silent).toBe(true);
-    expect(s.source).toBe("screen");
-    expect(s.status).toBe("playing");
-    expect(s.spoken).toEqual(["Which value is the priority?"]);
-    await gap(3500);
-    s = await state();
-    expect(s.spoken).toEqual(["Which value is the priority?", "Sodium 138."]);
-    expect(s.status).toBe("idle");
-  });
+    expect(s.spoken).toEqual(["Sodium 138."]);
+    expect(s.note).toBe("silent");
+    await gap(4500);
+    expect((await state()).spoken).toEqual(["Sodium 138.", "Sodium 138."]);
+    expect((await state()).note).not.toBe("nodevice");
+  }, 15_000);
 
   it("still waits out a part that stays on screen when nothing after it can be read", async () => {
     await strict({ gestureOnly: true });

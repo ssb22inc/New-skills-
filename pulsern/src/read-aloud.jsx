@@ -481,10 +481,14 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
     const { signal } = ctrl;
     document.querySelectorAll("audio").forEach((a) => { if (!a.paused) a.pause(); });
     let spoke = false;
-    /* On Listen, nothing has been said yet, so every part before the first
-       readable one is passed over at once: speak() for that one runs in this
-       same tap. Resume keeps the paused part and waits it out. */
+    /* On Listen, nothing has been said yet, so speak() for the first readable
+       part is called right here, in this same tap, before any wait or await.
+       The parts before it that stay on screen are then shown in order, each
+       with its highlight and note, once that speech has started. Resume
+       keeps the paused part and waits it out, with no early start. */
     const firstVoiced = skipToFirstVoice ? segs.findIndex((x, j) => j >= start && voiceable(x.text)) : -1;
+    let early = null, earlyBegan = false;
+    if (firstVoiced > start) early = deviceSpeak(segs[firstVoiced].text, prefsRef.current.rate, signal, () => { earlyBegan = true; });
     for (let i = start; i < segs.length && !signal.aborted; i++) {
       resumeAt.current = i;
       const text = segs[i].text;
@@ -492,7 +496,9 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
       if (voiceable(text)) {
         setSilent(false); setSource("device"); setNote(null);
         let began = false;
-        const ok = await deviceSpeak(text, prefsRef.current.rate, signal, () => { began = true; });
+        const started = early && i === firstVoiced;
+        const ok = await (started ? early : deviceSpeak(text, prefsRef.current.rate, signal, () => { began = true; }));
+        if (started) began = earlyBegan;
         if (signal.aborted || run.current !== me) return;
         if (ok) { spoke = true; if (i < segs.length - 1) await wait(GAP_MS, signal); continue; }
         /* The voice started and then failed part-way: the device can speak,
@@ -507,7 +513,6 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
         }
       }
       setSilent(true); setSource("screen"); setNote("silent");
-      if (i < firstVoiced) continue;   // still inside the tap: no wait before the first readable part
       await wait(readingMs(text, prefsRef.current.rate), signal);
       if (signal.aborted || run.current !== me) return;
     }
