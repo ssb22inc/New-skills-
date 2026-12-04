@@ -101,6 +101,12 @@ export const COEFFICIENTS = { acidosis: [[1, 2], [3.5, 4]], alkalosis: [[2, 2], 
    (Sol, round 16); the linear rule is not trusted below that, so a lower
    value raises an added metabolic acidosis. Approximate, not a cutoff. */
 export const RESP_ALK_HCO3_FLOOR = 12;
+/* Well below that floor (more than 1 mEq/L under it), an extrapolated
+   estimate cannot confirm compensation at all: a value there is not counted
+   as a fit, so it can never read "fully compensated" (diagram review,
+   PR #200: 7.45 / 12 / 8 did). Just below the floor keeps the borderline
+   wording. */
+export const RESP_ALK_FLOOR_MARGIN = 1;
 /* Acute (non-renal) buffering rarely raises HCO₃⁻ above about 30–32 mEq/L,
    and the linear respiratory-acidosis rules are bedside approximations for
    moderate hypercapnia, not the whole PaCO₂ range (Sol, round 17: 7.13 /
@@ -151,6 +157,7 @@ export function compensationLimit(primary, kind, { paco2, hco3 }) {
     return range("HCO₃⁻", hco3, lo, hi, kind === "alkalosis", [mid(acuteB), mid(chronicB)],
       { acuteFit: inBand(hco3, acuteB), chronicFit: inBand(hco3, chronicB), acuteBand: acuteB.map(r1), chronicBand: chronicB.map(r1),
         belowFloor: kind === "alkalosis" && hco3 < RESP_ALK_HCO3_FLOOR,
+        wellBelowFloor: kind === "alkalosis" && hco3 < RESP_ALK_HCO3_FLOOR - RESP_ALK_FLOOR_MARGIN,
         /* the formula band is kept as taught; a value above the usual acute
            buffering limit is flagged as unusual, not excluded (Sol, round 18) */
         acuteUnusual: kind === "acidosis" && inBand(hco3, acuteB) && hco3 > ACUTE_RESP_ACID_HCO3_MAX });
@@ -302,7 +309,7 @@ export function interpretAbg({ ph, paco2, hco3, precision = null }) {
   /* A rule that can't be applied here is NOT a fit (Sol, round 18: above
      the rules' PaCO₂ range a wide placeholder counted as compensation, so
      7.37 / 81 / 45 read "fully compensated"). */
-  const fits = tested.filter((c) => !offRange(c.limit) && !c.limit.outsideRules);
+  const fits = tested.filter((c) => !offRange(c.limit) && !c.limit.outsideRules && !c.limit.wellBelowFloor);
   /* Handled before any expected-range or mixed-disorder wording, so the
      placeholder interval is never shown as expected compensation (Sol,
      round 19: 7.11 / 81 / 25 printed "about 26.1–60"). */
@@ -317,6 +324,16 @@ export function interpretAbg({ ph, paco2, hco3, precision = null }) {
       ...(tooLow ? { mixed: "metabolic acidosis" } : {}),
       caution: tooLow ? "Compensation not evaluable at this PaCO₂, but HCO₃⁻ is lower than acute buffering gives: an added metabolic acidosis is possible." : cautionFor(L, u.primary, null),
       reading: `${cap(u.primary)} ${u.kind} pattern, compensation not evaluable here: ${courseText(L)}.${lowNote}${fits.length ? ` A ${fits.map((f) => `${f.primary} ${f.kind}`).join(" or ")} reading also fits the values.` : ""}` };
+  }
+  /* A respiratory alkalosis whose HCO₃⁻ lies well below what it alone
+     produces: the estimate is extrapolated past its reliable range, so no
+     compensation verdict is given, and the added metabolic acidosis is named. */
+  const subFloor = tested.find((c) => c.limit.wellBelowFloor && !offRange(c.limit));
+  if (subFloor) {
+    const L = subFloor.limit;
+    return { disorder: `${subFloor.primary} ${subFloor.kind}`, primary: subFloor.primary, compensation: "not evaluable", mixedPossible: true, mixed: "metabolic acidosis",
+      caution: `HCO₃⁻ below about ${RESP_ALK_HCO3_FLOOR}–15 is more than respiratory alkalosis usually explains: compensation can't be confirmed, and an added metabolic acidosis is possible; the history decides.`,
+      reading: `${cap(subFloor.primary)} ${subFloor.kind} pattern, compensation not evaluable here: ${courseText(L)}.${fits.length ? ` A ${fits.map((f) => `${f.primary} ${f.kind}`).join(" or ")} reading also fits the values.` : ""}` };
   }
   const otherNormalFor = (c) => (c.primary === "respiratory" ? hco3Normal : co2Normal);
   const romeFor = (c) => (phState === "normal" ? (otherNormalFor(c) ? "unclear" : "full") : otherNormalFor(c) ? "none" : "partial");
