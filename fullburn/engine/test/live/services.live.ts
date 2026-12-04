@@ -19,6 +19,7 @@ import { LangfuseTraceSink, otelTraceId } from "../../src/langfuse-sink.ts";
 import { FrozenCapsSpendMeter } from "../../src/spend-meter.ts";
 import { TraceContext } from "../../src/tracing.ts";
 import { MemoryVaultBackend, vaultForClient } from "../../src/vault.ts";
+import { queryWarehouse } from "../../src/warehouse.ts";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
 import { VAULT_SCRIPT, liveReportName, liveVerdict, renderLiveReport, vaultDeployedVerdict } from "../../scripts/live-lib.mjs";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
@@ -140,13 +141,12 @@ describe("live services (fullburn environment)", () => {
         } catch {
           diagnostics.push({ name: "clickhouse url shape", observed: "CLICKHOUSE_URL is not a URL" });
         }
-        const r = await fetch(url, {
-          method: "POST",
-          headers: { authorization: `Basic ${Buffer.from(`${env("CLICKHOUSE_USER")}:${env("CLICKHOUSE_PASSWORD")}`).toString("base64")}` },
-          body: "SELECT 1",
-        });
-        const text = (await r.text()).trim();
-        return r.status === 200 && text === "1" ? { pass: true, observed: "SELECT 1 → 1" } : { pass: false, observed: `HTTP ${r.status}` };
+        // Through the warehouse path (human instruction 2026-12-04): an idle
+        // service is woken with bounded retries, never reported as down, and a
+        // sleep that outlasts the window throws loudly with every attempt.
+        const r = await queryWarehouse({ url, user: env("CLICKHOUSE_USER"), password: env("CLICKHOUSE_PASSWORD") }, "SELECT 1");
+        const woke = r.attempts.length > 1 ? ` (woke after ${r.attempts.length - 1} cold-start ${r.attempts.length === 2 ? "retry" : "retries"}, ${Math.round(r.waitedMs / 1000)} s)` : "";
+        return r.text.trim() === "1" ? { pass: true, observed: `SELECT 1 → 1${woke}` } : { pass: false, observed: `SELECT 1 answered something other than 1${woke}` };
       }),
     );
 
@@ -241,5 +241,5 @@ describe("live services (fullburn environment)", () => {
     console.log(report);
     const v = liveVerdict(observations);
     expect(v.failing, "live checks failed — see the report").toEqual([]);
-  }, 420_000);
+  }, 600_000);
 });
