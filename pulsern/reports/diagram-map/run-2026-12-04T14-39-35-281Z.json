@@ -1,0 +1,49 @@
+{
+  "startedAt": "2026-12-04T14:39:35.281Z",
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "maxUsd": 15,
+  "limit": null,
+  "dryRun": false,
+  "candidates": {
+    "potassium": 574,
+    "insulin": 317,
+    "tonicity": 249
+  },
+  "asked": 1125,
+  "attached": 252,
+  "attachedWithValues": 84,
+  "rejected": 873,
+  "failedBatches": [
+    {
+      "diagram": "insulin",
+      "ids": [
+        8431,
+        8463,
+        8483,
+        8484,
+        8494,
+        8523,
+        8558,
+        8573,
+        8601,
+        8638,
+        8675,
+        8704,
+        8713,
+        8716,
+        8802
+      ],
+      "error": "answered 14 of 15 questions"
+    }
+  ],
+  "stoppedFor": null,
+  "heldBack": {
+    "abg": "review verdict FAIL",
+    "isolation": "review verdict FAIL",
+    "pressure-injury": "review verdict FAIL"
+  },
+  "spendUsd": 2.523441,
+  "calls": 78,
+  "uncostedCalls": 0,
+  "shipped": 252
+}
