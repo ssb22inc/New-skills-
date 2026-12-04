@@ -26,7 +26,7 @@ export const INSULINS = {
   short:  { name: "Short-acting",  eg: "regular U-100",             onset: [0.5, 1],          peak: [2, 4],  duration: [5, 8] },
   nph:    { name: "Intermediate",  eg: "NPH",                       onset: [1, 2],            peak: [4, 12], duration: [12, 18] },
   /* Glargine U-100 only. Detemir (dose-dependent, often shorter), glargine
-     U-300 (up to ~36 h) and degludec (~42 h) act differently and are never
+     U-300 (up to ~36 h) and degludec (at least ~42 h) act differently and are never
      drawn on this row. */
   long:   { name: "Long-acting",   eg: "glargine (U-100)",          onset: [1, 2],            peak: null,    duration: [24, 24] },
 };
@@ -312,7 +312,7 @@ export function InsulinDiagram({ params = INSULIN_EXAMPLE, focus = null }) {
    and duration. */
 const CHART_TEXT = "Chart of typical subcutaneous action, hours after the dose, 0 to 24; illustrative curves whose heights don't compare strength.";
 const TABLE_TEXT = `Table: ${ROWS.map(([, a, b, c, d]) => `${a}, onset ${b}, peak ${c}, lasts ${d}`).join("; ")}.`;
-const curveText = { rapid: "rapid-acting curve: onset, peak and end marked", short: "short-acting regular U-100 curve: onset, peak and end marked", nph: "NPH curve: onset, broad peak and end marked", long: "glargine U-100 curve: onset marked, no pronounced peak, wanes about 24 hours" };
+const curveText = { rapid: "rapid-acting curve: onset, peak and end marked", short: "short-acting regular U-100 curve: onset, peak and end marked", nph: "NPH curve: onset, the range of expected peak times and end marked", long: "glargine U-100 curve: onset marked, no pronounced peak, wanes about 24 hours" };
 export function insulinStepDesc(key, p) {
   if (key === "idea") return `${CHART_TEXT} Shown: the ${curveText.rapid}.`;
   if (curveText[key]) return `${CHART_TEXT} Shown: the ${curveText[key]}${key === "rapid" ? "; a meal symbol, labelled meal-time, timing follows the product" : ""}. The ${key === "long" ? "glargine" : key} row of the table is highlighted. ${TABLE_TEXT}${key === "long" ? ` ${NOTE}` : ""}`;
@@ -338,7 +338,7 @@ export const insulin = {
     "Typical short-acting regular insulin (U-100, subcutaneous): onset 30–60 minutes, peak 2–4 hours, duration 5–8 hours.",
     "Typical intermediate-acting (NPH) insulin: onset 1–2 hours, peak 4–12 hours, duration 12–18 hours.",
     "Long-acting insulin glargine U-100: onset 1–2 hours, no pronounced peak, duration about 24 hours.",
-    "Other basal insulins differ: detemir's duration is dose-dependent and can be shorter than 24 hours; glargine U-300 lasts up to about 36 hours; degludec about 42 hours.",
+    "Other basal insulins differ: detemir's duration is dose-dependent and can be shorter than 24 hours; glargine U-300 lasts up to about 36 hours; degludec lasts at least 42 hours at steady state, and its duration varies.",
     "The risk of hypoglycemia is greatest around an insulin's peak, but hypoglycemia can occur at other times, including with peakless basal insulin.",
     "Action times vary by product and source; the product's labeling is the authority.",
   ],
@@ -349,8 +349,8 @@ export const insulin = {
       narration: "Rapid-acting insulin, such as lispro, aspart, or glulisine, starts working in ten to thirty minutes, peaks in one to two hours, and lasts three to five hours. It is meal-time insulin, and its exact timing follows the specific product and the prescribed plan." },
     { key: "short", desc: (p) => insulinStepDesc("short", p), focus: ["axes", "short", "table"], caption: "Regular U-100 insulin given subcutaneously starts in 30 to 60 minutes, peaks at 2 to 4 hours and lasts 5 to 8 hours. Regular U-100 given IV acts much faster. Concentrated regular U-500 acts differently and is never given IV.",
       narration: "Regular U-one-hundred insulin given under the skin starts in thirty to sixty minutes, peaks at two to four hours, and lasts five to eight hours. Regular U-one-hundred given intravenously acts much faster. Concentrated regular U-five-hundred acts differently, and it is never given intravenously." },
-    { key: "nph", desc: (p) => insulinStepDesc("nph", p), focus: ["axes", "nph", "table"], caption: "Intermediate NPH starts in 1 to 2 hours, has a long, broad peak from about 4 to 12 hours, and lasts 12 to 18 hours.",
-      narration: "Intermediate-acting N-P-H starts in one to two hours, has a long, broad peak from about four to twelve hours, and lasts twelve to eighteen hours." },
+    { key: "nph", desc: (p) => insulinStepDesc("nph", p), focus: ["axes", "nph", "table"], caption: "Intermediate NPH starts in 1 to 2 hours, typically reaches its peak effect 4 to 12 hours after injection (when varies from dose to dose), and lasts 12 to 18 hours.",
+      narration: "Intermediate-acting N-P-H starts in one to two hours, typically reaches its peak effect four to twelve hours after the injection, though when varies from dose to dose, and lasts twelve to eighteen hours." },
     { key: "long", desc: (p) => insulinStepDesc("long", p), focus: ["axes", "long", "table", "note"], caption: "Long-acting glargine U-100 starts in 1 to 2 hours and has no pronounced peak: a steady background level that wanes at about 24 hours. Other basal insulins, including glargine U-300, last differently, so check the product.",
       narration: "Long-acting glargine U-one-hundred starts in one to two hours, and has no pronounced peak. It provides a steady background level that wanes at about twenty-four hours. Other basal insulins, including glargine U-three-hundred, last differently, so always check the product." },
     { key: "risk", desc: (p) => insulinStepDesc("risk", p), focus: ["axes", "rapid", "short", "nph", "long", "peak-risk"], caption: "Exam questions often test the higher risk of hypoglycemia around an expected peak. Lows can also happen at other times, including with peakless insulin.",
@@ -361,6 +361,6 @@ export const insulin = {
     const ins = INSULINS[type];
     const pw = peakWindow(type, givenAt);
     if (!pw) return `${WORKED_LABEL[type]} given at ${givenAt} has no pronounced peak: a steady effect that wanes at about a day. Other basal insulins last differently. Lows can still happen.`;
-    return `${ins.name} (${ins.eg}) given at ${givenAt} peaks roughly ${windowText(pw)}, the window when hypoglycemia is most likely, though lows can happen at other times too.`;
+    return `${ins.name} (${ins.eg}) given at ${givenAt} is expected to reach its peak effect within ${windowText(pw)}, the window when hypoglycemia is most likely, though lows can happen at other times too.`;
   },
 };

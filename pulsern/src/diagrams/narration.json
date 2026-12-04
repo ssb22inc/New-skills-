@@ -121,19 +121,6 @@
         "bytes": 312960,
         "sig": "jguG4j5rLtqDR+CBun2b8PMN7ApS4tpP8KPiOZir5EQvrReZMZTlHHiRfiW8G7kIAKjyM3MdiUe1GrZfDEbPCg=="
       },
-      "nph": {
-        "id": "2b894fe583262e33",
-        "script": "58f0d97753039c3f32471a81be6b7b4ea5000a3d08e49d2f3b07b30a2995f7af",
-        "qa": 15,
-        "audio": "5611677c1f12b388a44ea98663d307ff",
-        "voice": "marin",
-        "model": "gpt-4o-mini-tts",
-        "textFp": "97063891",
-        "similarity": 1,
-        "url": "https://xlfdywudgamrnzjwtrtd.supabase.co/storage/v1/object/public/explainers/insulin/5611677c1f12b388a44ea98663d307ff.mp3",
-        "bytes": 150528,
-        "sig": "5PwNnoUL1g2PTv1dCzLokbGCm1CZSHFHnPmAdGMQbzkjbfTwzrMilZf7QCxfytaSLQUEBn7vfY3nxrEGwR/GCA=="
-      },
       "long": {
         "id": "aa31c2724c8a39e3",
         "script": "4bc29c81e36054c0b821700fe1d69c1b72ca7a26ff7f898faaae9046e62b6437",
