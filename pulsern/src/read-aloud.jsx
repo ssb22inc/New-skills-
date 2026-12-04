@@ -368,7 +368,7 @@ export function primeDeviceVoice() {
 }
 /* Resolves true when the part was read (or the reading was stopped),
    false when this device has no voice to read it with. */
-export function deviceSpeak(text, rate = 1, signal) {
+export function deviceSpeak(text, rate = 1, signal, onStart) {
   const s = synth();
   if (!s || signal?.aborted) return Promise.resolve(!s ? false : true);
   const chunks = speechChunks(text);
@@ -398,7 +398,7 @@ export function deviceSpeak(text, rate = 1, signal) {
       try { if (voice) u.voice = voice; } catch { /* the language is enough */ }
       u.rate = rate;
       const live = () => !done && mine === current;
-      u.onstart = () => { if (live()) started = true; };
+      u.onstart = () => { if (live()) { started = true; onStart?.(); } };
       u.onend = () => { if (!live()) return; clearTimeout(watchdog); next(); };
       u.onerror = (e) => {
         if (!live()) return;
@@ -429,7 +429,8 @@ export function deviceSpeak(text, rate = 1, signal) {
 /* segments: [{ id, text }]. key: changes when the item changes, which
    stops reading and, with "Read each new one" on, reads the new one.
    ref: the bank item this is ({ kind, id, part, ... }); null for items
-   that are not in the bank, which have no voice. */
+   that are not in the bank. The device voice reads any item with
+   segments, bank or not; the AI voice reads bank items only. */
 export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } = {}) {
   const prefs = React.useSyncExternalStore(prefsStore.subscribe, prefsStore.get, prefsStore.get);
   // idle | loading | playing | paused | blocked
@@ -481,9 +482,14 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
       setActive(segs[i].id); setStatus("playing");
       if (voiceable(text)) {
         setSilent(false); setSource("device"); setNote(null);
-        const ok = await deviceSpeak(text, prefsRef.current.rate, signal);
+        let began = false;
+        const ok = await deviceSpeak(text, prefsRef.current.rate, signal, () => { began = true; });
         if (signal.aborted || run.current !== me) return;
         if (ok) { spoke = true; if (i < segs.length - 1) await wait(GAP_MS, signal); continue; }
+        /* The voice started and then failed part-way: the device can speak,
+           so show the rest of this part on screen and go on. Only a voice
+           that never started at all means the device has none. */
+        if (began) spoke = true;
         if (!spoke) {
           /* This device has no voice to read with: say so, read nothing. */
           run.current = null; resumeAt.current = 0;

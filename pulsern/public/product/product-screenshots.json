@@ -5,7 +5,7 @@
   "renderer": "PulseRN App.jsx deterministic built-in-content harness",
   "browser": "151.0.7922.34",
   "containsLearnerData": false,
-  "sourceSetSha256": "bb46a2bbefdbd19a9d63b5c754c4450361da11c369dfac1c2e14695d9cad4fcf",
+  "sourceSetSha256": "a2a07056baa258b794067b9d29b19c925c2b534200a4a050bc5d4c844695315d",
   "sourceFiles": {
     "src/App.jsx": "3fb50e2e7e5065f67ce4f4617da479f1ab1eea5fcef60688481a5b6d71520d21",
     "src/ability-engine.js": "af8784ea68eaf9e977ecff47f2071b151d7e4def781b454ac9dec35459b7ef76",
@@ -74,7 +74,7 @@
     "src/radio-group.js": "73457382c22dc45216a279001cb2016a9a9477069b8aa18a1f1107eb150ab05b",
     "src/read-all.js": "c280a3dfbd7d0c4734415975ba444fbf219dbf8511888290234122d4963991d5",
     "src/read-aloud-script.js": "cf22897fb2d4f894a27178972a863a4df803dcecafb2ad9fb62683d9298e38a4",
-    "src/read-aloud.jsx": "b9d084e215aa889832f0294e6466392c6f3f996917ab238824a3b2134fd7c11d",
+    "src/read-aloud.jsx": "e23ee7c7c8dda9f5c37d7250fb824ea7733dbf7b1ba6238b73f969060ca54315",
     "src/rewards-ui.jsx": "9476e360f183b234ccf20d4bb4eb905a1ee8d5d34f077855c51d3d5788c4f49b",
     "src/rewards.js": "21ce78161faf41b8be5b06dd119f3abc8c7f7bc7a79cb57f45fbb8e8104d23be",
     "src/selftest.js": "461ffde7017551ffade6a55e9648b313ac433eef7a2c80268146421ce54d4d47",
