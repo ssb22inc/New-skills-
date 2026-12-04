@@ -216,6 +216,18 @@ describe("compensation that goes too far", () => {
     expect(chip).toContain("Possible mixed: respiratory alkalosis + metabolic acidosis");
     expect(html).not.toMatch(/fully compensated<\/text>|· fully compensated/);
   });
+  it("gives screen readers the same limits and oxygenation warning the screen shows, with or without values", async () => {
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AbgDiagram } = await import("../src/diagrams/abg.jsx");
+    for (const params of [null, { ph: 7.25, paco2: 60, hco3: 26 }]) {
+      const html = renderToStaticMarkup(React.createElement(AbgDiagram, { params }));
+      expect(html, String(params)).toMatch(/PaCO2 up to about 80/);
+      expect(html, String(params)).toMatch(/above about 30 to 32/);
+      expect(html, String(params)).toMatch(/below about 12 to 15/);
+      expect(html, String(params)).toMatch(/Oxygenation \(PaO2, SaO2\) is assessed separately/);
+    }
+  });
 });
 
 /* Every verdict the interpreter can produce must fit the canvas, not just
