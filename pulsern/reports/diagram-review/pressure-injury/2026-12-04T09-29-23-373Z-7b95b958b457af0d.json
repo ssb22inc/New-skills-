@@ -1,0 +1,31 @@
+{
+  "id": "pressure-injury",
+  "title": "Pressure injury stages",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:29:23.373Z",
+  "images": 16,
+  "key": "7b95b958b457af0d",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "rules",
+      "where": "Images 1, 7, 9 and 15; pressure-injury.jsx — UnstageableStrip and DeepTissueStrip",
+      "title": "Lesion shading introduces hard-coded black",
+      "problem": "The eschar, deep lesion and surface-discoloration overlays use fill=\"#000\" rather than app palette tokens. These are tissue illustrations, not the drawing kit's shadow exception.",
+      "fix": "Replace these black fills with an existing dark palette token, such as var(--mon), and recheck the resulting lesion appearance and boundary contrast in both themes.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.282661
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No verified clinical staging error or caption/narration mismatch. One explicit palette-rule violation remains in the SVG source.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}

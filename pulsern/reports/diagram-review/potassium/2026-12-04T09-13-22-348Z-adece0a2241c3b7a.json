@@ -1,0 +1,31 @@
+{
+  "id": "potassium",
+  "title": "Potassium & the ECG",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:13:22.348Z",
+  "images": 16,
+  "key": "adece0a2241c3b7a",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "visual",
+      "where": "potassium.jsx — PotassiumDiagram recheck notice; range/worked steps with an input such as {k: -1e20} (not pictured)",
+      "title": "Rejected values can overflow the recheck notice",
+      "problem": "The recheck branch places the entire value and error message in one centered, unwrapped SVG text element. A long negative value produces text wider than the 360-unit canvas. Player slices use overflow:hidden, clipping the notice; the inline view can spill outside its bounds. The supplied text cases do not exercise this branch.",
+      "fix": "Give rejected values a wrapped error layout with a bounded text width, and adjust the level region height to keep additional lines clear of the gauge. Add rendering tests for zero, ordinary negative values and long negative values.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.3313135
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "One invalid-input rendering defect remains. No confirmed clinical blocker in the supplied potassium content or classification branches.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}
