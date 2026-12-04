@@ -6,7 +6,7 @@
     "head": "29fefece8ce1995c75fa8d69bcf1ae71512d9a57",
     "pr": "200"
   },
-  "reviewedAt": "2026-12-04T09:56:55.427Z",
+  "reviewedAt": "2026-12-04T12:10:10.482Z",
   "filesReviewed": [
     "pulsern/CLAUDE.md",
     "pulsern/ops/astra-review.mjs",
@@ -63,98 +63,68 @@
   "skipped": [],
   "findings": [
     {
-      "confidence": "high",
-      "failure_scenario": "A student opens the ABG, isolation, or pressure-injury diagram, and the same teaching content the owner-amended adversarial review process explicitly marked FAIL is presented as approved. The PR updates the review index to FAIL but does not gate or revert the offending diagram code, so the failed content still reaches learners.",
-      "file": "pulsern/reports/diagram-review/index.json",
-      "fix": "Do not merge content whose latest review is FAIL. Either revert/fix the diagrams until their next adversarial review is PASS, or make the publication path consume this index and block FAIL verdicts before the diagrams are served. The abg failure is concrete and unfixed—see the separate finding.",
-      "line": null,
-      "problem": "The PR records FAIL verdicts for `abg`, `isolation`, and `pressure-injury`, yet the corresponding diagram components remain under `src/diagrams/` and are shipped. The project rule requires adversarial review to be the publication gate for visuals; a FAIL verdict means the content has not passed, not that it may still ship.",
       "severity": "blocker",
-      "title": "Diagrams with failed adversarial reviews remain published in this change"
+      "file": "pulsern/ops/astra-review.mjs",
+      "line": null,
+      "title": "The unfinished-review guard is bypassable by any finding",
+      "problem": "unfinishedClean() starts with `if (parsed.findings.length) return null;`, so both the announcement check and the 300-token minimum are skipped whenever the model returns any finding. The new test explicitly encodes this: a 120-token answer with assessment \"Let me note one issue.\" and one minor finding passes, and verdictFor() returns PASS for a lone minor. The exact failure mode from PR #200 can therefore still pass as long as the model emits a filler minor instead of an empty findings array. The guard also does nothing when completionTokens is absent.",
+      "failure_scenario": "An unfinished model answer does not read the change, returns `{\"assessment\":\"Let me note one issue.\",\"findings\":[{\"severity\":\"minor\",...}]}` in ~120 tokens, and the review exits PASS with no blocker or major. Site content or code then proceeds through the adversarial gate without an actual review.",
+      "fix": "Apply the announcement and minimum-token checks to every verdict that would be a PASS (or at least to any result with zero blocker/major findings), not only to empty findings arrays. Treat a missing completionTokens count as failing closed unless the assessment independently meets a substantive review standard. Update the new test so it does not assert the bypass as correct behavior.",
+      "confidence": "high"
     },
     {
-      "confidence": "high",
-      "failure_scenario": "A learner encounters a normal-pH one-value-abnormal ABG such as 7.36/36/19.7. The app tells them the values cannot distinguish a mild disorder whose pH never left range from one already compensated. That is clinically false, because compensation can exist while the compensating value remains inside its reference range; the report explicitly points this out.",
+      "severity": "blocker",
       "file": "pulsern/src/diagrams/abg.jsx",
-      "fix": "Replace the `compensation === \"unclear\"` reading with the phrasing from the review: separate the reference-range label from the physiologic assessment, and remove the “never left the range versus already compensated” dichotomy. Keep the warning that formula compatibility alone cannot exclude a mixed disorder.",
       "line": null,
-      "problem": "The `compensation === \"unclear\"` branch still returns: `This may be a mild disorder whose pH never left the range, or one already compensated. These values can’t tell which...`. This is the exact teaching error the latest ABG review identified as a substantive problem. The PR did not change this branch.",
-      "severity": "blocker",
-      "title": "Wrong compensation teaching persists in the ABG “pH in range, one value out” branch"
+      "title": "ABG interpreter still teaches the false 'pH never left the range' vs 'already compensated' dichotomy",
+      "problem": "In the `compensation === \"unclear\"` branch the reading still says: \"This may be a mild disorder whose pH never left the range, or one already compensated.\" The final diagram review in this very PR (`pulsern/reports/diagram-review/abg/2026-12-04T09-36-10-635Z-...`) found that a prior abnormal pH is not required for compensation and that these are not mutually exclusive. The code was not changed to match that finding, and the index now records ABG as FAIL while the student-facing source still ships the wrong statement.",
+      "failure_scenario": "A student reads a case such as 7.36 / 36 / 19.7 and is told the values cannot distinguish \"a mild disorder whose pH never left the range\" from \"one already compensated.\" That misrepresents respiratory compensation, which can be occurring despite the pH and PaCO₂ remaining inside reference ranges. It can lead to a wrong pathophysiologic model and wrong NCLEX reasoning.",
+      "fix": "Remove the never-left-the-range/already-compensated distinction. Say the reference-range password label is separate from the physiologic compensation assessment, e.g. \"PaCO₂ is compatible with expected respiratory compensation despite remaining within its reference range,\" while retaining the mixed-disorder warning. Add a regression test for the 7.36/36/19.7 reading text.",
+      "confidence": "high"
     },
     {
-      "confidence": "high",
-      "failure_scenario": "A learner opens the NPH worked example. The on-diagram text still says `NPH at 07:00: peak about 11:00–19:00`, and the worked-step text alternative repeats `peak about 11:00–19:00`. As the review described, this presents the 4–12 hour expected peak-time range as a continuous eight-hour peak.",
+      "severity": "major",
       "file": "pulsern/src/diagrams/insulin.jsx",
-      "fix": "Change `workedText` and `insulinStepDesc(\"worked\")` to say the dose is expected to reach its peak effect within the window, e.g. `expected to reach peak effect within 11:00–19:00`, matching the already-fixed `dynamicCaption`.",
       "line": null,
-      "problem": "The PR fixed the NPH step caption/narration and `dynamicCaption`, but it did not fix `workedText` (`peak about ${windowText(pw)}`) or the worked-step screen-reader description (`peak about ${windowText(pw)}, shaded on the chart`). Both remain visible/readable and carry the same time-to-peak-as-sustained-peak error.",
-      "severity": "blocker",
-      "title": "NPH worked example still misrepresents the peak-time range as a sustained peak"
+      "title": "NPH worked example still presents the 4–12 hour peak-time range as a sustained peak",
+      "problem": "The step caption and narration were changed to \"typically reaches its peak effect 4 to 12 hours after injection,\" but the worked example still renders `peak about ${windowText(pw)}` and a visible label `peak ${windowText(pw)}` over a shaded band spanning the whole interval. For NPH at 07:00 the student still sees a continuous shaded \"peak 11:00–19:00\" and text saying \"peak about 11:00–19:00.\" This is the same defect the diagram review flagged, just in another rendering path.",
+      "failure_scenario": "A student using the worked-example step concludes NPH is at maximum effect continuously throughout an eight-hour window. That is wrong — 4–12 hours is the expected range for when an individual's peak occurs — and it misstates the hypoglycemia-risk interpretation.",
+      "fix": "Change the worked example's visible label and text to describe the range as an expected peak-time window (e.g. \"possible peak between 23:00 and 07:00\"), and adjust the shading/label so it cannot be read as a continuous peak. Update `workedText`, `peakText`, and the corresponding text-alternative strings.",
+      "confidence": "high"
     },
     {
-      "confidence": "medium",
-      "failure_scenario": "A model returns `{\"assessment\":\"No defects found\",\"findings\":[]}` with 50 completion tokens and no `completionTokens` field. `Number.isFinite(undefined)` is false, so the short-answer check is skipped and the review is recorded as a clean PASS even though it is exactly the unfinished-review pattern the change was meant to stop.",
-      "file": "pulsern/ops/astra-review.mjs",
-      "fix": "Fail closed when a no-findings clean answer has no usable completion token count, or make the caller/storage guarantee completionTokens is always present. Remove the new test expectation that explicitly allows undefined token counts to pass.",
-      "line": null,
-      "problem": "`unfinishedClean` only applies the `MIN_CLEAN_COMPLETION_TOKENS` check when `usage?.completionTokens` is present and `Number.isFinite(out)`. The PR’s own test (`tests/astra-review.test.js`) asserts `completionTokens: undefined` passes. This creates a bypass for the primary type of shallow review the change was added to block.",
       "severity": "major",
-      "title": "Clean-review token gate is bypassable when completionTokens is missing or null"
-    },
-    {
-      "confidence": "medium",
-      "failure_scenario": "A student navigates to the NPH step of the Insulin diagram. The player either dereferences a missing `nph` clip and throws, or quietly produces no narration. Either way, the NPH step has audio missing while the code still defines it as a narrated step. The audio review reports explicitly note that actual audio was not available to check.",
       "file": "pulsern/src/diagrams/narration.json",
-      "fix": "Regenerate and publish the updated NPH narration clip, then store its new entry in `clips.insulin.nph`, or make the player safely skip steps without clips while ensuring the feature is restored.",
       "line": null,
-      "problem": "The diff removes the entire `clips.insulin.nph` object from `narration.json` while `pulsern/src/diagrams/insulin.jsx` still contains an `nph` step with `narration` text. The data and the step definition are now inconsistent.",
+      "title": "Removing the insulin NPH audio entry leaves that step without narration",
+      "problem": "The diff deletes the entire `insulin.nph` clip from `src/diagrams/narration.json`, while `src/diagrams/insulin.jsx` still has an `nph` step with a caption and narration script. If the runtime explainer player looks up audio by step key in this manifest, the NPH step now has no narration, or the lookup fails when the student reaches it. No replacement clip or documented fallback is added in this change.",
+      "failure_scenario": "A student listens to the insulin explainer; every step has voice except the NPH step, which is silent or breaks playback. This is a feature regression on a protected content area and is especially confusing because the NPH step is exactly the one whose wording was corrected.",
+      "fix": "Generate and add a new checked audio clip for the changed NPH narration and update the manifest entry, or explicitly make that step fall back to device speech with a note. Do not ship a step with narration text but no audio manifest entry.",
+      "confidence": "high"
+    },
+    {
       "severity": "major",
-      "title": "NPH narration audio was removed from narration.json but the NPH step still exists"
-    },
-    {
-      "confidence": "medium",
-      "failure_scenario": "An image-only change has no actual findings and the vision pass returns a concise clean verdict, e.g. 80 completion tokens. Because `unfinishedClean` is applied to every pass, the run exits with code 2 and the change cannot pass, even though the picture review was complete.",
-      "file": "pulsern/ops/astra-review.mjs",
-      "fix": "Scope the clean-review token floor to the text pass, or set a separate and evidence-based minimum for the picture pass. Do not reject a concise clean image review solely because it is short.",
+      "file": "pulsern/reports/diagram-review/index.json",
       "line": null,
-      "problem": "`MIN_CLEAN_COMPLETION_TOKENS` and `unfinishedClean` are applied uniformly to both the text pass and the picture pass (`picture` label). The vision prompt asks only for a JSON verdict and a clean image review is often short. The image test had to be changed to a 1200-token completion to keep passing, which masks this false failure.",
-      "severity": "major",
-      "title": "The minimum-token clean-review guard falsely rejects legitimate short picture-pass reviews"
-    },
-    {
-      "confidence": "high",
-      "failure_scenario": "A screen reader reads the ABG diagram for a normal ABG. `r.reading` already says acid-base values do not assess oxygenation; then `ABG_OXYGENATION_DESC` appends the same warning, so the reader hears the oxygenation disclaimer twice.",
-      "file": "pulsern/src/diagrams/abg.jsx",
-      "fix": "Append `ABG_OXYGENATION_DESC` only in the concept/null branch or suppress it when `r.reading` already contains the oxygenation warning.",
-      "line": null,
-      "problem": "In the populated `desc`, the reading for a normal ABG already includes `This does not assess oxygenation (PaO₂, SaO₂), which is checked separately`, and the new code appends `ABG_OXYGENATION_DESC` unconditionally. This duplicates the warning for screen-reader users.",
-      "severity": "minor",
-      "title": "ABG populated description duplicates the oxygenation warning"
-    },
-    {
-      "confidence": "medium",
-      "failure_scenario": "A question item consists only of segments whose signs must be shown on screen, not spoken. In device-voice mode `available` is `segments.length > 0 && !!synth()`, so a Listen button appears, but tapping it never produces speech—it only shows “Read this part on screen” parts. A learner gets a voice control with no voice.",
-      "file": "pulsern/src/read-aloud.jsx",
-      "fix": "Make device-mode availability require at least one `voiceable(segment.text)` segment in addition to `synth()`, or show a button state that says the item must be read on screen.",
-      "line": null,
-      "problem": "The new device-voice availability check does not use `voiceable`. It is possible to have `segments.length > 0` and a speech synthesis object while every segment is intentionally unvoiceable, so the Listen button is a false affordance.",
-      "severity": "minor",
-      "title": "Listen button appears in device-voice mode even when no segment is voiceable"
+      "title": "The change records diagrams as FAIL while their student-facing sources remain shipped",
+      "problem": "The updated index marks `abg`, `isolation`, and `pressure-injury` as FAIL with substantive findings. The PR fixes only some ABG items and the insulin wording; the isolation zoster/airborne teaching gap and the pressure-injury step layout issue are recorded in new FAIL reports but no corresponding source files are changed or excluded. If any renderer or gate consumes this index, those diagrams become unavailable or release-blocked; if nothing consumes it, the known major findings still reach students. Either way this PR's gate state and shipped content are inconsistent.",
+      "failure_scenario": "A release pipeline that honors `index.json` discovers failing diagrams and blocks or hides them, causing a broken visual content surface. If it does not honor the index, students still receive the factual/teaching defects the new reports just documented, undermining the adversarial-gate guarantee.",
+      "fix": "Do not leave a shipped diagram under a FAIL verdict. Fix the isolation and pressure-injury findings, or remove/disable those diagrams from student-facing paths until their reports pass. Ensure the runtime behavior explicitly matches the index verdicts.",
+      "confidence": "medium"
     }
   ],
   "usage": {
-    "promptTokens": 188366,
-    "completionTokens": 29418,
-    "reasoningTokens": 27202,
-    "costUsd": 0.3651384
+    "promptTokens": 188287,
+    "completionTokens": 18037,
+    "reasoningTokens": 16508,
+    "costUsd": 0.2281887
   },
   "error": null,
   "verdict": "FAIL",
-  "assessment": "Where indicated, I found content that failed its own adversarial diagram review and shipped anyway, a remaining user-facing wording defect in the insulin worked example, a missing narration asset, and a way for the new clean-review token gate to be bypassed when completionTokens is absent.",
+  "assessment": "Found several release-blocking defects in the review gate and in student-facing diagram content that this PR leaves unfixed.",
   "counts": {
-    "blocker": 3,
+    "blocker": 2,
     "major": 3,
-    "minor": 2
+    "minor": 0
   }
 }
