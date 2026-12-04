@@ -1,0 +1,42 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "f5721f4a72eedf19df34dd3a6b593b6b929e587c",
+    "head": "a69d2304ae87eac0a0a31de92e52d702a6fb548c",
+    "pr": "201"
+  },
+  "reviewedAt": "2026-12-04T14:55:44.561Z",
+  "filesReviewed": [
+    "pulsern/src/read-aloud.jsx",
+    "pulsern/tests/browser/read-aloud-harness.jsx",
+    "pulsern/tests/read-aloud-hook.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "Item segments are [{id:'stem', text:'A 3 x 4 cm wound'}, {id:'opt0', text:'Potassium 2.9.'}, {id:'opt1', text:'Sodium 138.'}] with the default device voice. On Listen, deviceSpeak('Potassium 2.9.') starts immediately, but active remains 'stem', silent is true, source is 'screen', and the bar shows 'Read this part on screen' while Potassium is audibly playing. If the student pauses during the stem and resumes, the same Potassium text is spoken again.",
+      "file": "pulsern/src/read-aloud.jsx",
+      "fix": "Unlock speechSynthesis in the tap without starting the real future text while an earlier part is highlighted, for example by using a silent priming utterance and only speaking the first readable text when the loop actually reaches and highlights that segment. The tests should assert that no audible future text is spoken before the active part changes.",
+      "line": 491,
+      "problem": "playOnDevice now calls deviceSpeak for the first readable segment before the visual loop starts. When leading segments are non-voiceable, the loop highlights and waits out those preceding screen-only parts while the later segment's audio is already playing. The part being heard is not the part highlighted, and the UI reports source 'screen'/'On screen' even though audio is playing.",
+      "severity": "major",
+      "title": "Early device speech reads a not-yet-highlighted part, breaking follow-along and status truthfulness"
+    }
+  ],
+  "usage": {
+    "promptTokens": 30849,
+    "completionTokens": 25914,
+    "reasoningTokens": 25499,
+    "costUsd": 0.026596604664
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "One major defect: the early-start fix starts the real future speech while an earlier on-screen-only segment is still highlighted, so the audio and the visible follow-along part disagree. This needs rework before release; no other findings.",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 0
+  }
+}
