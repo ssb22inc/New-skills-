@@ -29,6 +29,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { launchBrowser } from "../ops/browser.mjs";
 import aiHandler from "../api/ai.js";
 
+/* The moment the app is opened at: the day these tests were written against (PR #199). */
+const APP_DAY = "2026-12-02T15:00:00Z";
+
 const SHOTS = process.env.TUTOR_SHOTS || "";
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -115,6 +118,11 @@ const NO_VOICE = () => {
 async function openApp({ voice = "fake", day = 0 } = {}) {
   db.counts.clear();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: ANDROID, deviceScaleFactor: 2, timezoneId: "America/New_York" });
+  /* The same day on every run: the app picks the day's practice items from
+     the date, so a running clock gave a different first question (an
+     ordering item with no option text) on another day. Time still flows
+     from here, so timers and saves behave as usual. */
+  await ctx.clock.setFixedTime(new Date(APP_DAY));
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
