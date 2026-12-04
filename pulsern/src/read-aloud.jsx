@@ -487,18 +487,24 @@ export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } 
        with its highlight and note, once that speech has started. Resume
        keeps the paused part and waits it out, with no early start. */
     const firstVoiced = skipToFirstVoice ? segs.findIndex((x, j) => j >= start && voiceable(x.text)) : -1;
-    let early = null, earlyBegan = false;
-    if (firstVoiced > start) early = deviceSpeak(segs[firstVoiced].text, prefsRef.current.rate, signal, () => { earlyBegan = true; });
+    /* The one place the device voice is asked to speak. Only a part that
+       passed voiceable() reaches it: the early start picks its part with
+       voiceable(), the loop calls it behind voiceable(). */
+    const say = (text) => {
+      const h = { began: false };
+      h.done = deviceSpeak(text, prefsRef.current.rate, signal, () => { h.began = true; });
+      return h;
+    };
+    const early = firstVoiced > start ? say(segs[firstVoiced].text) : null;
     for (let i = start; i < segs.length && !signal.aborted; i++) {
       resumeAt.current = i;
       const text = segs[i].text;
       setActive(segs[i].id); setStatus("playing");
       if (voiceable(text)) {
         setSilent(false); setSource("device"); setNote(null);
-        let began = false;
-        const started = early && i === firstVoiced;
-        const ok = await (started ? early : deviceSpeak(text, prefsRef.current.rate, signal, () => { began = true; }));
-        if (started) began = earlyBegan;
+        const h = early && i === firstVoiced ? early : say(text);
+        const ok = await h.done;
+        const began = h.began;
         if (signal.aborted || run.current !== me) return;
         if (ok) { spoke = true; if (i < segs.length - 1) await wait(GAP_MS, signal); continue; }
         /* The voice started and then failed part-way: the device can speak,
