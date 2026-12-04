@@ -19,6 +19,7 @@ import { LangfuseTraceSink, otelTraceId } from "../../src/langfuse-sink.ts";
 import { FrozenCapsSpendMeter } from "../../src/spend-meter.ts";
 import { TraceContext } from "../../src/tracing.ts";
 import { MemoryVaultBackend, vaultForClient } from "../../src/vault.ts";
+import { queryWarehouse } from "../../src/warehouse.ts";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
 import { VAULT_SCRIPT, liveReportName, liveVerdict, renderLiveReport, vaultDeployedVerdict } from "../../scripts/live-lib.mjs";
 // @ts-expect-error — plain .mjs module, typed loosely on purpose
@@ -37,7 +38,12 @@ async function check(id: string, fn: () => Promise<{ pass: boolean; observed: st
   try {
     return { id, ...(await fn()) };
   } catch (e) {
-    return { id, pass: false, observed: `threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}` };
+    // The network-level cause (2026-11-30: ClickHouse answered only "fetch
+    // failed", which cannot tell an unknown host from a refused or timed-out
+    // connection). A code, never a message that could echo a value.
+    const cause = (e as { cause?: { code?: unknown } })?.cause?.code;
+    const code = typeof cause === "string" && /^[A-Z][A-Z0-9_]{1,40}$/.test(cause) ? ` (${cause})` : "";
+    return { id, pass: false, observed: `threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}${code}` };
   }
 }
 
@@ -48,6 +54,7 @@ describe("live services (fullburn environment)", () => {
     const lfHost = env("LANGFUSE_HOST").replace(/\/+$/, "");
     const lfAuth = `Basic ${Buffer.from(`${env("LANGFUSE_PUBLIC_KEY")}:${env("LANGFUSE_SECRET_KEY")}`).toString("base64")}`;
     const observations: Obs[] = [];
+    const diagnostics: { name: string; observed: string }[] = [];
 
     observations.push(
       await check("cloudflare-token", async () => {
@@ -126,13 +133,20 @@ describe("live services (fullburn environment)", () => {
       await check("clickhouse-query", async () => {
         const url = env("CLICKHOUSE_URL");
         if (!url) return { pass: false, observed: "CLICKHOUSE_URL is not set" };
-        const r = await fetch(url, {
-          method: "POST",
-          headers: { authorization: `Basic ${Buffer.from(`${env("CLICKHOUSE_USER")}:${env("CLICKHOUSE_PASSWORD")}`).toString("base64")}` },
-          body: "SELECT 1",
-        });
-        const text = (await r.text()).trim();
-        return r.status === 200 && text === "1" ? { pass: true, observed: "SELECT 1 → 1" } : { pass: false, observed: `HTTP ${r.status}` };
+        // Its shape only — scheme, port and whether it is a ClickHouse Cloud
+        // host — so a wrong address can be told from a blocked one.
+        try {
+          const u = new URL(url);
+          diagnostics.push({ name: "clickhouse url shape", observed: `${u.protocol} port ${u.port || "default"}; ClickHouse Cloud host: ${/\.clickhouse\.cloud$/.test(u.hostname)}` });
+        } catch {
+          diagnostics.push({ name: "clickhouse url shape", observed: "CLICKHOUSE_URL is not a URL" });
+        }
+        // Through the warehouse path (human instruction 2026-12-04): an idle
+        // service is woken with bounded retries, never reported as down, and a
+        // sleep that outlasts the window throws loudly with every attempt.
+        const r = await queryWarehouse({ url, user: env("CLICKHOUSE_USER"), password: env("CLICKHOUSE_PASSWORD") }, "SELECT 1");
+        const woke = r.attempts.length > 1 ? ` (woke after ${r.attempts.length - 1} cold-start ${r.attempts.length === 2 ? "retry" : "retries"}, ${Math.round(r.waitedMs / 1000)} s)` : "";
+        return r.text.trim() === "1" ? { pass: true, observed: `SELECT 1 → 1${woke}` } : { pass: false, observed: `SELECT 1 answered something other than 1${woke}` };
       }),
     );
 
@@ -171,7 +185,6 @@ describe("live services (fullburn environment)", () => {
 
     // DIAGNOSTICS (informational): which gateway route do the account's
     // Unified Billing credits accept? Each is a 5-token call.
-    const diagnostics: { name: string; observed: string }[] = [];
     const probe = async (name: string, url: string, headers: Record<string, string>, model: string) => {
       try {
         const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: "user", content: "Reply with OK." }] }) });
@@ -228,5 +241,5 @@ describe("live services (fullburn environment)", () => {
     console.log(report);
     const v = liveVerdict(observations);
     expect(v.failing, "live checks failed — see the report").toEqual([]);
-  }, 420_000);
+  }, 600_000);
 });

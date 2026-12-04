@@ -1527,6 +1527,7 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
     const liveLibMod = await import("../../scripts/live-lib.mjs");
     // @ts-expect-error — plain .mjs module, typed loosely on purpose
     const vaultDeployLib = await import("../../scripts/vault-deploy-lib.mjs");
+    const warehouseMod = await import("../../src/warehouse.ts");
     // @ts-expect-error — plain .mjs module, typed loosely on purpose
     const previewLib = await import("../../scripts/preview-lib.mjs");
     const demo = await import("../../src/preview/demo-engine.ts");
@@ -1997,6 +1998,34 @@ describe("§10.2 standing invariants — enumerated checklist", () => {
           previewLib.bundleRefusal(["engine/src/preview/auth.ts", "engine/src/gateway.ts"], "") !== null &&
           previewLib.existingBindingsRefusal([{ name: "VAULT", type: "durable_object_namespace" }]) !== null &&
           previewLib.servedPrivately(200).ok === false,
+      },
+      {
+        row: "L90",
+        claim: "a warehouse cold start (refused/reset/timed-out connection, 502/503/504, a codeless network failure) is retried inside a bounded wake window; a wrong host, bad credentials or a query error is not; and a sleep that outlasts the window is a typed loud error",
+        holds: () => {
+          const k = warehouseMod.classifyAttempt;
+          const w = warehouseMod.DEFAULT_WAKE;
+          return (
+            k({ status: 200 }) === "ok" &&
+            k({ status: 503 }) === "cold-start" &&
+            k({ code: "ECONNREFUSED" }) === "cold-start" &&
+            k({}) === "cold-start" &&
+            k({ code: "ENOTFOUND" }) === "fatal" &&
+            k({ status: 401 }) === "fatal" &&
+            k({ status: 500 }) === "fatal" &&
+            w.maxWaitMs > 0 && w.maxWaitMs <= 300_000 && w.firstDelayMs > 0 && w.maxDelayMs <= w.maxWaitMs &&
+            new warehouseMod.WarehouseUnavailableError("x", []) instanceof warehouseMod.WarehouseError
+          );
+        },
+      },
+      {
+        row: "L91",
+        claim: "Fullburn's cross-family review job runs in the fullburn environment, so it spends Fullburn's OpenRouter key, not the repository-wide one PulseRN's jobs spend",
+        holds: () => {
+          const repoRoot = new URL("../../../../", import.meta.url).pathname;
+          const wf = readFileSync(`${repoRoot}.github/workflows/cross-family-read.yml`, "utf8");
+          return /^\s{4}environment:\s*fullburn\s*$/m.test(wf) && /OPENROUTER_API_KEY:\s*\$\{\{\s*secrets\.OPENROUTER_API_KEY\s*\}\}/.test(wf);
+        },
       },
       {
         row: "L86",
