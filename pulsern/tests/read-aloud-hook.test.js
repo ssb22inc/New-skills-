@@ -48,7 +48,9 @@ beforeEach(async () => {
 const T = (fn, arg) => page.evaluate(fn, arg);
 const SEGS = [{ id: "stem", text: "Which value is the priority?" }, { id: "opt0", text: "Potassium 2.9." }, { id: "opt1", text: "Sodium 138." }];
 const REF = (id) => ({ kind: "question", id, part: "question" });
-const render = (props) => T((p) => window.T.render(p), props);
+// The AI-voice tests opt in; the device-voice tests use the shipped default.
+const render = (props) => T((p) => window.T.render(p), { voice: "ai", ...props });
+const renderDefault = (props) => T((p) => window.T.render(p), props);
 const tap = (method) => T((m) => window.T.tap(m), method);
 const answer = (replies) => T((r) => window.T.answer(r), replies);
 const state = () => T(() => window.T.state());
@@ -449,5 +451,173 @@ describe("exhibits while being read", () => {
     expect(panels[1].open).toBe(true);
     expect(panels[1].className).toContain("ra-now");
     expect(panels[0].open).toBe(false); // their choice stands
+  });
+});
+
+describe("the device voice (the default)", () => {
+  const DEVICE = (props) => renderDefault(props);
+  it("reads any item, bank or not, with the device voice, in order, without asking the server", async () => {
+    await DEVICE({ segments: SEGS, itemKey: "q:local", itemRef: null });
+    expect((await state()).available).toBe(true);
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?"]); // the first part starts inside the tap
+    expect(s.source).toBe("device");
+    expect(s.active).toBe("stem");
+    await gap(1500);
+    s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?", "Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+    expect(await pending()).toEqual([]);
+    expect(s.played).toEqual([]);
+  });
+
+  it("shows a part whose signs could be read two ways, and reads the rest", async () => {
+    const segs = [SEGS[0], { id: "opt0", text: "0.1 milligrams per kilogram · 70 kg." }, SEGS[2]];
+    await DEVICE({ segments: segs, itemKey: "q:2", itemRef: REF(2) });
+    await tap("play");
+    await gap(500);
+    let s = await state();
+    expect(s.active).toBe("opt0");
+    expect(s.silent).toBe(true);
+    await gap(3500);
+    s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?", "Sodium 138."]);
+  });
+
+  /* Codex review, PR #200: on Android Chrome speak() only works when it is
+     called inside the Listen tap. A first part that stays on screen used to
+     make the reader wait before any speak(), so the later parts were never
+     read and "no voice" was shown wrongly. */
+  it("starts speaking inside the tap when the first part stays on screen (3 x 4), and reads the rest", async () => {
+    await strict({ gestureOnly: true });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "Potassium 2.9." }, { id: "opt1", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:9", itemRef: null });
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9."]);   // spoken in the tap, not after the first part's wait
+    expect(s.note).not.toBe("nodevice");
+    expect(s.status).toBe("playing");
+    await gap(2800);
+    s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+  });
+
+  /* Astra review, PR #201: the early start must not hide the leading parts
+     that stay on screen. They still get their highlight and the "Read this
+     part on screen" note, in order, once the first speak() has started. */
+  it("still highlights and annotates leading on-screen parts after the first speak() starts in the tap", async () => {
+    await strict({ gestureOnly: true });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "2x3" }, { id: "opt1", text: "Potassium 2.9." }, { id: "opt2", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:13", itemRef: null });
+    await tap("play");
+    let s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9."]);   // the first speak() ran in the tap
+    expect(s.note).not.toBe("nodevice");
+    expect(s.active).toBe("stem");                  // and the first leading part is already on screen
+    expect(s.silent).toBe(true);
+    expect(s.source).toBe("screen");
+    expect(s.note).toBe("silent");
+    const bar = await T(() => window.T.barText());
+    expect(bar.text).toContain(bar.notes.silent);
+    await gap(2000);
+    s = await state();
+    expect(s.active).toBe("opt0");                  // the next leading part, in order
+    expect(s.silent).toBe(true);
+    expect(s.note).toBe("silent");
+    await gap(2300);
+    s = await state();
+    expect(s.active).not.toBe("stem");
+    expect(s.active).not.toBe("opt0");
+    await gap(1500);
+    s = await state();
+    expect(s.spoken).toEqual(["Potassium 2.9.", "Sodium 138."]);
+    expect(s.status).toBe("idle");
+  }, 20_000);
+
+  it("with several leading parts that stay on screen, Resume repeats the paused one from its start", async () => {
+    await strict({ gestureOnly: true, speechMs: 3000 });
+    const segs = [{ id: "stem", text: "A 3 x 4 cm wound" }, { id: "opt0", text: "2x3" }, { id: "opt1", text: "Sodium 138." }];
+    await DEVICE({ segments: segs, itemKey: "q:10", itemRef: null });
+    await tap("play");
+    expect((await state()).spoken).toEqual(["Sodium 138."]);   // the early start, inside the tap
+    expect((await state()).active).toBe("stem");
+    await tap("pause");
+    await tap("resume");   // resume repeats the paused part from its start; speech is already unlocked
+    const s = await state();
+    expect(s.active).toBe("stem");
+    expect(s.silent).toBe(true);
+    expect(s.spoken).toEqual(["Sodium 138."]);
+    expect(s.note).toBe("silent");
+    await gap(4500);
+    expect((await state()).spoken).toEqual(["Sodium 138.", "Sodium 138."]);
+    expect((await state()).note).not.toBe("nodevice");
+  }, 15_000);
+
+  it("still waits out a part that stays on screen when nothing after it can be read", async () => {
+    await strict({ gestureOnly: true });
+    await DEVICE({ segments: [{ id: "stem", text: "A 3 x 4 cm wound" }], itemKey: "q:11", itemRef: null });
+    await tap("play");
+    await gap(300);
+    const s = await state();
+    expect(s.spoken).toEqual([]);
+    expect(s.silent).toBe(true);
+    expect(s.note).toBe("silent");
+  });
+
+  it("says plainly when the device has no voice, and reads nothing", async () => {
+    await strict({ noDeviceVoice: true });
+    await DEVICE({ segments: SEGS, itemKey: "q:3", itemRef: null });
+    await tap("play");
+    await gap(300);
+    const s = await state();
+    expect(s.status).toBe("unavailable");
+    expect(s.note).toBe("nodevice");
+    expect(s.spoken).toEqual([]);
+    const bar = await T(() => window.T.barText());
+    expect(bar.text).toContain(bar.notes.nodevice);
+  });
+
+  it("stops reading when the student moves to the next item", async () => {
+    await strict({ speechMs: 2000 });
+    await DEVICE({ segments: SEGS, itemKey: "q:4", itemRef: null });
+    await tap("play");
+    await DEVICE({ segments: SEGS, itemKey: "q:5", itemRef: null });
+    await gap(2500);
+    const s = await state();
+    expect(s.spoken).toEqual(["Which value is the priority?"]);
+    expect(s.status).toBe("idle");
+  });
+
+  it("with read-each-new-one on, reads the next item by itself after the student moves on", async () => {
+    // speech needs a tap on the page first, as on Android Chrome; moving on is that tap
+    await strict({ needsActivation: true });
+    await DEVICE({ segments: SEGS, itemKey: "q:6", itemRef: null });
+    await tap("stop");
+    await T(() => window.T.setPrefs({ auto: true }));
+    await DEVICE({ segments: [{ id: "stem", text: "Next question?" }], itemKey: "q:7", itemRef: null });
+    await gap(600);
+    expect((await state()).spoken).toEqual(["Next question?"]);
+  });
+
+  it("keeps reading when the voice starts and then fails part-way, showing the rest of that part", async () => {
+    await strict({ failUtterance: 2 }); // the second sentence of the first part fails after the first was spoken
+    const segs = [{ id: "stem", text: "First sentence. Second sentence." }, { id: "opt0", text: "Next part." }];
+    await DEVICE({ segments: segs, itemKey: "q:8", itemRef: null });
+    await tap("play");
+    await gap(300);
+    let s = await state();
+    expect(s.note).not.toBe("nodevice");
+    expect(s.silent).toBe(true); // the rest of the first part, on screen
+    await gap(3000);
+    s = await state();
+    expect(s.spoken).toEqual(["First sentence.", "Next part."]);
+    expect(s.status).toBe("idle");
+  });
+
+  it("has no Listen when there is nothing to read", async () => {
+    await DEVICE({ segments: [], itemKey: "off", itemRef: null });
+    expect((await state()).available).toBe(false);
   });
 });

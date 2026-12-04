@@ -1,0 +1,21 @@
+{
+  "id": "isolation",
+  "title": "Isolation precautions",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T08:50:31.061Z",
+  "images": 14,
+  "key": "a9cf8426e18bb9dc",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.287336
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No substantiated problems found in the supplied isolation diagram, captions, narration scripts, or relevant rendering and player logic.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

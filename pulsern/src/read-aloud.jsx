@@ -13,21 +13,35 @@
    - Their choice: nothing plays until they press Listen. "Read each new
      one" keeps it hands-free once they turn it on.
 
-   The voice. The AI voice (Amazon Polly Neural, Joanna) is played when
+   The voice. By default the device's own voice reads every item (the
+   phone's or computer's speech engine): no server, no cost, and every
+   item on screen has Listen, bank item or not. It reads exactly the
+   words on screen, so the bank's checks of AI recordings (a clip that
+   failed its transcription check, or text that no longer matches the
+   stored item) do not apply to it; a part whose signs could be read two
+   ways is still shown, never spoken. The AI voice below is kept for
+   later and switched on by setting VOICE to "ai".
+
+   The AI voice (when switched on). Amazon Polly Neural, Joanna, is played when
    it is ready. The page asks for it as soon as the item is shown (the
    server speaks a missing passage on the spot when it can), and Listen
    starts the first ready part without waiting for the rest. Listen is
    never silent: when no clip is cached, the device's own voice starts
    inside the Listen tap, from the same spelled-out words, and later parts
-   switch to the AI clip once it is ready. A part the bank
+   switch to the AI clip once it is ready. With the AI voice, a part the bank
    refuses — the item is gone, the words no longer match, or the part
-   must be read on screen — is shown, never spoken by the device. Only
-   bank items carry a voice; built-in sample items show no button.
+   must be read on screen — is shown, never spoken by the device. With
+   the AI voice, only bank items carry a voice.
 
    Not used in readiness exams (src/exam.jsx): they stay exam conditions. */
 import React from "react";
 import { supabase } from "./supabase.js";
 import { partOf, voiceable } from "./read-aloud-script.js";
+
+/* Which voice reads: "device" or "ai". A constant in the code, not an
+   environment variable: the client may hold no VITE_ variables beyond the
+   two Supabase ones (CLAUDE.md rule 2). */
+export const VOICE = "device";
 
 const PREFS_KEY = "pulsern.readAloud.v1";
 export const RATES = [0.8, 1, 1.25];
@@ -354,7 +368,7 @@ export function primeDeviceVoice() {
 }
 /* Resolves true when the part was read (or the reading was stopped),
    false when this device has no voice to read it with. */
-export function deviceSpeak(text, rate = 1, signal) {
+export function deviceSpeak(text, rate = 1, signal, onStart) {
   const s = synth();
   if (!s || signal?.aborted) return Promise.resolve(!s ? false : true);
   const chunks = speechChunks(text);
@@ -384,7 +398,7 @@ export function deviceSpeak(text, rate = 1, signal) {
       try { if (voice) u.voice = voice; } catch { /* the language is enough */ }
       u.rate = rate;
       const live = () => !done && mine === current;
-      u.onstart = () => { if (live()) started = true; };
+      u.onstart = () => { if (live()) { started = true; onStart?.(); } };
       u.onend = () => { if (!live()) return; clearTimeout(watchdog); next(); };
       u.onerror = (e) => {
         if (!live()) return;
@@ -415,8 +429,9 @@ export function deviceSpeak(text, rate = 1, signal) {
 /* segments: [{ id, text }]. key: changes when the item changes, which
    stops reading and, with "Read each new one" on, reads the new one.
    ref: the bank item this is ({ kind, id, part, ... }); null for items
-   that are not in the bank, which have no voice. */
-export function useReadAloud(segments, key, ref = null) {
+   that are not in the bank. The device voice reads any item with
+   segments, bank or not; the AI voice reads bank items only. */
+export function useReadAloud(segments, key, ref = null, { voice: mode = VOICE } = {}) {
   const prefs = React.useSyncExternalStore(prefsStore.subscribe, prefsStore.get, prefsStore.get);
   // idle | loading | playing | paused | blocked
   const [status, setStatus] = React.useState("idle");
@@ -445,7 +460,73 @@ export function useReadAloud(segments, key, ref = null) {
     clips.release();
   }, []);
 
-  const playFrom = React.useCallback(async (start) => {
+  /* Device voice: every part read by the device, in order, from the same
+     spelled-out words. The first part that can be read is spoken inside the
+     Listen tap (no wait before it), which Android Chrome requires: parts
+     before it that stay on screen (signs that could be read two ways, such
+     as "3 x 4") are shown without a wait, so they cannot push the first
+     speak() out of the tap and leave the rest unread. Resume repeats the
+     paused part from its start, including a part that stays on screen, so
+     that skip is Listen only. A part whose signs could be read two ways
+     stays on screen, as with the AI voice. */
+  const playOnDevice = React.useCallback(async (start, { skipToFirstVoice = false } = {}) => {
+    halt();
+    const segs = segsRef.current;
+    if (!segs.length) return;
+    if (speaking && speaking.owner !== self.current) speaking.stop();
+    speaking = { owner: self.current, stop: () => stopRef.current() };
+    const ctrl = new AbortController();
+    const me = { ctrl, audio: null };
+    run.current = me;
+    const { signal } = ctrl;
+    document.querySelectorAll("audio").forEach((a) => { if (!a.paused) a.pause(); });
+    let spoke = false;
+    /* On Listen, nothing has been said yet, so speak() for the first readable
+       part is called right here, in this same tap, before any wait or await.
+       The parts before it that stay on screen are then shown in order, each
+       with its highlight and note, once that speech has started. Resume
+       keeps the paused part and waits it out, with no early start. */
+    const firstVoiced = skipToFirstVoice ? segs.findIndex((x, j) => j >= start && voiceable(x.text)) : -1;
+    /* The one place the device voice is asked to speak. Only a part that
+       passed voiceable() reaches it: the early start picks its part with
+       voiceable(), the loop calls it behind voiceable(). */
+    const say = (text) => {
+      const h = { began: false };
+      h.done = deviceSpeak(text, prefsRef.current.rate, signal, () => { h.began = true; });
+      return h;
+    };
+    const early = firstVoiced > start ? say(segs[firstVoiced].text) : null;
+    for (let i = start; i < segs.length && !signal.aborted; i++) {
+      resumeAt.current = i;
+      const text = segs[i].text;
+      setActive(segs[i].id); setStatus("playing");
+      if (voiceable(text)) {
+        setSilent(false); setSource("device"); setNote(null);
+        const h = early && i === firstVoiced ? early : say(text);
+        const ok = await h.done;
+        const began = h.began;
+        if (signal.aborted || run.current !== me) return;
+        if (ok) { spoke = true; if (i < segs.length - 1) await wait(GAP_MS, signal); continue; }
+        /* The voice started and then failed part-way: the device can speak,
+           so show the rest of this part on screen and go on. Only a voice
+           that never started at all means the device has none. */
+        if (began) spoke = true;
+        if (!spoke) {
+          /* This device has no voice to read with: say so, read nothing. */
+          run.current = null; resumeAt.current = 0;
+          setActive(null); setSilent(false); setSource(null); setNote("nodevice"); setStatus("unavailable");
+          return;
+        }
+      }
+      setSilent(true); setSource("screen"); setNote("silent");
+      await wait(readingMs(text, prefsRef.current.rate), signal);
+      if (signal.aborted || run.current !== me) return;
+    }
+    if (!signal.aborted && run.current === me) { run.current = null; resumeAt.current = 0; setActive(null); setSilent(false); setSource(null); setNote(null); setStatus("idle"); }
+  }, [halt]);
+
+  const playFrom = React.useCallback(async (start, opts) => {
+    if (mode !== "ai") return playOnDevice(start, opts);
     halt();
     const segs = segsRef.current, itemRef = refRef.current;
     if (!segs.length || !itemRef) return;
@@ -633,11 +714,11 @@ export function useReadAloud(segments, key, ref = null) {
       if (!signal.aborted && run.current === me && heard && i < segs.length - 1) await wait(GAP_MS, signal);
     }
     if (!signal.aborted && run.current === me) { run.current = null; resumeAt.current = 0; setActive(null); setSilent(false); setSource(null); setNote(null); setStatus("idle"); }
-  }, [halt]);
+  }, [halt, mode, playOnDevice]);
 
   /* Listen and Resume are taps: unlock the shared player inside them,
      before any waiting, so the audio that follows is allowed. */
-  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0); }, [playFrom]);
+  const play = React.useCallback(() => { unlockPlayer({ gesture: true }); primeDeviceVoice(); return playFrom(0, { skipToFirstVoice: true }); }, [playFrom]);
   /* Pause stops at the current part; resume repeats that part from its
      start, so no sentence is heard in two halves. */
   const pause = React.useCallback(() => { halt(); setStatus("paused"); }, [halt]);
@@ -655,7 +736,7 @@ export function useReadAloud(segments, key, ref = null) {
   React.useEffect(() => {
     stop();
     const segs = segsRef.current, itemRef = refRef.current;
-    if (itemRef && key !== "off") {
+    if (mode === "ai" && itemRef && key !== "off") {
       for (const s of segs) {
         if (!voiceable(s.text)) continue;
         voice.url(itemRef, s.id, s.text).then((url) => warmClip(url), () => {});
@@ -672,7 +753,11 @@ export function useReadAloud(segments, key, ref = null) {
     return () => document.removeEventListener("play", onPlay, true);
   }, [stop]);
 
-  return { status, active, silent, source, note, prefs, setPrefs, play, pause, resume, stop, available: !!ref, isOn: (id) => partOf(active) === id && status === "playing" };
+  /* Listen shows when there is something to read and a voice to read it:
+     with the device voice, any item on a device that can speak; with the
+     AI voice, bank items only. */
+  const available = mode === "ai" ? !!ref : segments.length > 0 && !!synth();
+  return { status, active, silent, source, note, mode, prefs, setPrefs, play, pause, resume, stop, available, isOn: (id) => partOf(active) === id && status === "playing" };
 }
 
 /* Highlight helper: adds the follow-along class to whatever is being read. */
@@ -684,6 +769,7 @@ export const NOTES = {
   "preparing-tomorrow": "The AI voice for this is queued. Today's voice limit has been reached, so it will be prepared after midnight (Eastern time).",
   unavailable: "The voice isn't available right now. Please try again later.",
   silent: "Read this part on screen.",
+  nodevice: "This device has no voice for reading aloud. Turn on text-to-speech in your device's settings, or read the question on screen.",
   blocked: "Your browser held back the sound. Tap the button once more to start the voice.",
 };
 
@@ -696,11 +782,12 @@ export function ReadAloudBar({ reader, label = "Listen", hint }) {
     : status === "loading" ? { text: "Getting the voice ready…", on: stop, aria: "Stop reading" }
     : { text: `🔊 ${label}`, on: play, aria: `${label}: read this aloud` };
   const nextRate = RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length];
-  const shown = status === "playing" && source === "device" ? "device"
+  const onDevice = reader.mode && reader.mode !== "ai";
+  const shown = status === "playing" && source === "device" ? (onDevice ? null : "device")
     : status === "playing" && silent ? (NOTES[noteKey] ? noteKey : "silent")
     : status === "blocked" ? "blocked"
     : status === "preparing" || status === "preparing-tomorrow" ? status
-    : status === "unavailable" ? "unavailable"
+    : status === "unavailable" ? (noteKey === "nodevice" ? "nodevice" : "unavailable")
     : null;
   const note = shown ? NOTES[shown] : null;
   const voiceLabel = source === "screen" ? "On screen" : source === "device" ? "Device voice" : "AI voice";

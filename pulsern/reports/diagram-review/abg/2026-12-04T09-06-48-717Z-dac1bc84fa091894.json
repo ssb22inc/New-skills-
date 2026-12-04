@@ -1,0 +1,31 @@
+{
+  "id": "abg",
+  "title": "ABG: acid–base reading",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T09:06:48.717Z",
+  "images": 16,
+  "key": "dac1bc84fa091894",
+  "findings": [
+    {
+      "severity": "blocker",
+      "area": "clinical",
+      "where": "src/diagrams/abg.jsx: compensationLimit() respiratory-alkalosis branch; interpretAbg() fits filter and single-fit verdict",
+      "title": "Severe hypocapnia can produce a false full-compensation verdict",
+      "problem": "For { ph: 7.45, paco2: 12, hco3: 8 }, the values are Henderson–Hasselbalch-consistent. The extrapolated chronic estimate is 10–12.8 ± 2, so the code accepts HCO₃⁻ 8 as a fit and prints “Respiratory alkalosis · fully compensated.” Yet belowFloor is true, and the accompanying text explicitly says this estimate is beyond its reliable range. Bicarbonate this far below the usual 12–15 mEq/L limit raises an additional metabolic acidosis; an unreliable extrapolation cannot validate a single compensated disorder. The caution below the chip does not repair the affirmative verdict.",
+      "fix": "Exclude materially sub-floor respiratory-alkalosis estimates from validated compensation fits. Return a possible-mixed or compensation-not-evaluable verdict, while retaining borderline wording near the approximate floor. Add this gas as a regression test covering the verdict chip, caption and text alternative.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.377646
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "Do not publish the unrestricted interpreter. An off-example branch accepts an explicitly unreliable respiratory-alkalosis extrapolation and issues a fully compensated verdict.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 1,
+    "major": 0,
+    "minor": 0
+  }
+}

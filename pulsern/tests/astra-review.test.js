@@ -887,6 +887,29 @@ describe("running a review end to end (Astra finding #5)", () => {
     expect(report.error).toMatch(/not JSON/);
   });
 
+  it("does not pass an answer that only announces a review, or is too short to be one (PR #200)", async () => {
+    const run = (assessment, completionTokens) => runReview(opts(out()), { callModel: async () => ({ text: JSON.stringify({ assessment, findings: [] }), finishReason: "stop", usage: { completionTokens }, model: "deepseek/deepseek-v4-pro-0813" }) });
+    for (const a of [
+      "The change switches read-aloud default from AI voice to device voice, with VOICE constant. Need to find real defects.",
+      "I need to review this change carefully. Let me look for real defects, not style issues.",
+      "Let me check the diff first.",
+    ]) {
+      const { code, report } = await run(a, 5000);
+      expect(code, a).toBe(2);
+      expect(report.verdict).toBe("FAIL");
+      expect(report.error).toMatch(/announces a review/);
+    }
+    const short = await run("No defects found in the supplied changes.", 53);
+    expect(short.code).toBe(2);
+    expect(short.report.error).toMatch(/too short/);
+    // a finished clean review still passes, with or without a token count
+    expect((await run("No actionable defects found: the parser change keeps failures closed and the tests exercise both paths.", 2400)).code).toBe(0);
+    expect((await run("No actionable defects found.", undefined)).code).toBe(0);
+    // findings are judged on their own merits, however short the answer
+    const withFinding = await runReview(opts(out()), { callModel: async () => ({ text: JSON.stringify({ assessment: "Let me note one issue.", findings: [finding("minor")] }), finishReason: "stop", usage: { completionTokens: 120 }, model: "m" }) });
+    expect(withFinding.report.verdict).toBe("PASS");
+  });
+
   it("passes a fenced DeepSeek verdict and fails the same text when the cap cut it off", async () => {
     const dir = out();
     const text = "```json\n" + JSON.stringify({ assessment: "clean", findings: [] }) + "\n```";
@@ -909,7 +932,7 @@ describe("running a review end to end (Astra finding #5)", () => {
     writeFileSync(join(dir, "pulsern/public/dot.png"), encodeCanonicalPng({ width: 1, height: 1, colour: 0, pixels: [0] }));
     run("add", "-A"); run("commit", "-qm", "h");
     const calls = [];
-    const { code, report } = await runReview({ base: "b", head: "HEAD", outDir: mkdtempSync(join(tmpdir(), "astra-out-")), rulesPath: "CLAUDE.md", cwd: dir }, { callModel: async (req) => { calls.push(req); return { text: JSON.stringify({ assessment: "ok", findings: [] }), finishReason: "stop", usage: { costUsd: 0.01, promptTokens: 10, completionTokens: 2 }, model: req.model }; } });
+    const { code, report } = await runReview({ base: "b", head: "HEAD", outDir: mkdtempSync(join(tmpdir(), "astra-out-")), rulesPath: "CLAUDE.md", cwd: dir }, { callModel: async (req) => { calls.push(req); return { text: JSON.stringify({ assessment: "ok", findings: [] }), finishReason: "stop", usage: { costUsd: 0.01, promptTokens: 10, completionTokens: 1200 }, model: req.model }; } });
     expect(calls.map((c) => c.model)).toEqual(["deepseek/deepseek-v4-pro-0813", "deepseek/deepseek-v4-flash-vision-exp"]);
     expect(calls.some((c) => /gpt-6\.1-sol|openai\//.test(c.model))).toBe(false);
     expect(code).toBe(0);

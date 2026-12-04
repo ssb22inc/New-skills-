@@ -148,3 +148,52 @@ describe("tap versus drag", () => {
     expect(isDrag(5, 5)).toBe(true);
   });
 });
+
+describe("the labelled AI Tutor pill", () => {
+  const view = phone;
+  const pillBox = (s) => ({ x: s.x, y: s.y, w: s.w, h: s.h });
+
+  it("keeps the whole pill on screen when clamped, and the square button is unchanged", async () => {
+    const { PILL_W, PILL_H } = await import("../src/float-pos.js");
+    const c = clampPos({ x: 9999, y: 9999 }, view, PILL_H, FAB_MARGIN, PILL_W);
+    expect(c.x).toBe(view.vw - PILL_W - FAB_MARGIN);
+    expect(c.y + PILL_H).toBeLessThanOrEqual(view.bottom);
+    expect(clampPos({ x: 9999, y: 9999 }, view)).toEqual({ x: view.vw - FAB_SIZE - FAB_MARGIN, y: band(view).maxY });
+  });
+
+  it("takes the pill when a clear strip is wide enough, on the nearest edge", async () => {
+    const { resolveSpot, PILL_W, PILL_H } = await import("../src/float-pos.js");
+    const spot = resolveSpot({ side: "right", y: 0.9 }, view, []);
+    expect(spot.compact).toBe(false);
+    expect(spot.parked).toBe(false);
+    expect(spot.w).toBe(PILL_W);
+    expect(spot.h).toBe(PILL_H);
+    expect(spot.x).toBe(view.vw - PILL_W - FAB_MARGIN);
+    expect(pillBox(spot).y + spot.h).toBeLessThanOrEqual(view.bottom);
+  });
+
+  it("never covers a control: it moves to a clear gap, never onto a block", async () => {
+    const { resolveSpot } = await import("../src/float-pos.js");
+    const blocks = [{ x: 10, y: 100, w: 370, h: 300 }, { x: 10, y: 460, w: 370, h: 200 }];
+    const spot = resolveSpot({ side: "right", y: 0.3 }, view, blocks);
+    expect(hitsAny(pillBox(spot), blocks, 0)).toBe(false);
+  });
+
+  it("falls back to the round icon (or an edge tab) when no strip is wide and tall enough", async () => {
+    const { resolveSpot } = await import("../src/float-pos.js");
+    // blocks leave only a 50px-high gap everywhere: too short for the 48px pill with padding, enough for nothing wider
+    const blocks = [];
+    for (let y = view.top; y < view.bottom; y += 60) blocks.push({ x: 0, y, w: view.vw, h: 40 });
+    const spot = resolveSpot({ side: "right", y: 0.5 }, view, blocks);
+    expect(spot.compact).toBe(true);
+    expect(hitsAny({ x: spot.x, y: spot.y, w: spot.w, h: spot.h }, blocks, 0)).toBe(false);
+  });
+
+  it("remembers a drop made with the pill's width on the nearer edge", async () => {
+    const { PILL_W, PILL_H } = await import("../src/float-pos.js");
+    expect(pxToAnchor({ x: 20, y: 300 }, view, PILL_H, FAB_MARGIN, PILL_W).side).toBe("left");
+    expect(pxToAnchor({ x: 250, y: 300 }, view, PILL_H, FAB_MARGIN, PILL_W).side).toBe("right");
+    const a = pxToAnchor({ x: 250, y: 300 }, view, PILL_H, FAB_MARGIN, PILL_W);
+    expect(anchorToPx(a, view, PILL_H, FAB_MARGIN, PILL_W).x).toBe(view.vw - PILL_W - FAB_MARGIN);
+  });
+});

@@ -13,6 +13,21 @@ import { todayStr } from "../src/dates.js";
 import { QUESTIONS } from "../src/App.jsx";
 import { NGN_SAMPLES, CALC_SAMPLES, COVERAGE_SAMPLES } from "../src/ngn-samples.js";
 
+/* Answer whatever item the round shows, the way a student would: tap the
+   choices in turn until Check answer is available (one tap for a single
+   answer or select-all-that-apply, every item for an ordering question).
+   Which item comes first depends on the day, so the tests do not assume one. */
+async function pickFirstChoice(page) {
+  const check = page.getByRole("button", { name: "Check answer" });
+  await page.locator(".opts .opt").first().waitFor({ timeout: 30_000 });
+  const opts = page.locator(".opts .opt");
+  const n = await opts.count();
+  for (let i = 0; i < n; i++) {
+    await opts.nth(i).click();
+    if (await check.isEnabled()) return;
+  }
+}
+
 const STUB = `
 const offline = { data: null, error: { message: "offline" } };
 const q = new Proxy({}, { get(_t, p) { if (p === "then") return (res) => Promise.resolve(offline).then(res); return () => q; } });
@@ -363,7 +378,7 @@ describe("REVIEW-4", () => {
       await page.waitForFunction(() => (window.__deletes || 0) === 1);
       await page.getByRole("button", { name: "Practice", exact: true }).click();
       await page.getByRole("button", { name: /New questions/ }).click();
-      await page.getByRole("radio").first().click();
+      await pickFirstChoice(page);
       await page.getByRole("button", { name: "Check answer" }).click();
       await page.waitForFunction(() => (window.__upserts || []).some((blob) => Array.isArray(blob.log) && blob.log.length === 1));
     } finally { await ctx.close(); }
@@ -529,7 +544,7 @@ describe("a stalled save does not block the next one", () => {
       const before = await page.evaluate(() => window.__upserts.length);
       await page.evaluate(() => { window.__stallSaves = 1; });
       await page.getByRole("button", { name: /Start today's round/ }).click();
-      await page.getByRole("radio").first().click();
+      await pickFirstChoice(page);
       await page.getByRole("button", { name: "Check answer" }).click();
       await page.getByRole("heading", { name: "Your latest answers aren't saved yet" }).waitFor({ timeout: 20_000 });
       expect(await page.evaluate(() => window.__upserts.length)).toBe(before);
@@ -554,7 +569,7 @@ describe("a stalled save does not block the next one", () => {
       await page.getByRole("button", { name: /Start today's round/ }).waitFor({ timeout: 30_000 });
       await page.evaluate(() => { window.__stallSaves = 1; });
       await page.getByRole("button", { name: /Start today's round/ }).click();
-      await page.getByRole("radio").first().click();
+      await pickFirstChoice(page);
       await page.getByRole("button", { name: "Check answer" }).click();
       await page.getByRole("button", { name: "Menu" }).click();
       await page.getByRole("button", { name: /Meet the RN behind PulseRN/ }).click();
@@ -614,7 +629,7 @@ describe("reset survives a save that finishes late", () => {
       await page.evaluate(() => { if (window.__releaseSave) window.__releaseSave(); });
       await page.getByRole("button", { name: "Practice", exact: true }).click();
       await page.getByRole("button", { name: /New questions/ }).click();
-      await page.getByRole("radio").first().click();
+      await pickFirstChoice(page);
       await page.getByRole("button", { name: "Check answer" }).click();
       await page.waitForFunction(() => (window.__upserts || []).some((blob) => Array.isArray(blob.log) && blob.log.length === 1));
     } finally { await ctx.close(); }
@@ -637,7 +652,7 @@ describe("reset keeps the row and advances its revision (Astra, PR #184 review, 
       expect(await page.evaluate(() => window.__hasRow)).toBe(true);
       await page.getByRole("button", { name: "Practice", exact: true }).click();
       await page.getByRole("button", { name: /New questions/ }).click();
-      await page.getByRole("radio").first().click();
+      await pickFirstChoice(page);
       await page.getByRole("button", { name: "Check answer" }).click();
       await page.waitForFunction(() => (window.__upserts || []).some((blob) => Array.isArray(blob.log) && blob.log.length === 1 && blob.resetGeneration === 1));
       /* the next save went on top of the reset revision, never back to 1 */

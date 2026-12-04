@@ -216,6 +216,37 @@ describe("compensation that goes too far", () => {
     expect(chip).toContain("Possible mixed: respiratory alkalosis + metabolic acidosis");
     expect(html).not.toMatch(/fully compensated<\/text>|· fully compensated/);
   });
+  it("never calls a respiratory alkalosis fully compensated when HCO₃⁻ is well below its floor (diagram review, PR #200)", async () => {
+    const r = interpretAbg({ ph: 7.45, paco2: 12, hco3: 8 });
+    expect(r.compensation).toBe("not evaluable");
+    expect(r.mixed).toBe("metabolic acidosis");
+    expect(r.reading).not.toMatch(/fully compensated/);
+    expect(r.caution).toMatch(/added metabolic acidosis/);
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AbgDiagram } = await import("../src/diagrams/abg.jsx");
+    const html = renderToStaticMarkup(React.createElement(AbgDiagram, { params: { ph: 7.45, paco2: 12, hco3: 8 } }));
+    const chip = html.replace(/<\/text><text[^>]*>/g, " ");   // the chip wraps onto lines
+    expect(chip).toContain("Possible mixed: respiratory alkalosis + metabolic acidosis");
+    expect(chip).not.toMatch(/fully compensated<\/text>|· fully compensated/);
+    // just below the floor stays a borderline fit, with the caution shown
+    const near = interpretAbg({ ph: 7.48, paco2: 16, hco3: 11.5 });
+    expect(near.compensation).not.toBe("not evaluable");
+    expect(near.caution).toMatch(/below about 12–15/);
+  });
+
+  it("gives screen readers the same limits and oxygenation warning the screen shows, with or without values", async () => {
+    const React = (await import("react")).default;
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { AbgDiagram } = await import("../src/diagrams/abg.jsx");
+    for (const params of [null, { ph: 7.25, paco2: 60, hco3: 26 }]) {
+      const html = renderToStaticMarkup(React.createElement(AbgDiagram, { params }));
+      expect(html, String(params)).toMatch(/PaCO2 up to about 80/);
+      expect(html, String(params)).toMatch(/above about 30 to 32/);
+      expect(html, String(params)).toMatch(/below about 12 to 15/);
+      expect(html, String(params)).toMatch(/Oxygenation \(PaO2, SaO2\) is assessed separately/);
+    }
+  });
 });
 
 /* Every verdict the interpreter can produce must fit the canvas, not just

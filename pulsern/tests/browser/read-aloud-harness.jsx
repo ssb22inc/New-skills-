@@ -55,11 +55,20 @@ try {
   define("speak", (utterance) => {
     const text = String(utterance?.text ?? "");
     const mine = speechEpoch;
+    const inGesture = env.gesture;   // read now: the call itself must be inside the tap
+    if (inGesture && text) env.speechUnlocked = true;   // a speak() inside a tap unlocks speech for the page
     utterance._timer = setTimeout(() => {
       if (mine !== speechEpoch) return;
       if (text && env.failUtterance && ++utteranceCount === env.failUtterance) { utterance.onerror?.({ error: "synthesis-failed" }); return; }
-      if (text) env.spoken.push(text);
       if (env.noDeviceVoice) { utterance.onerror?.({ error: "synthesis-failed" }); return; }
+      /* Like Chrome on Android: speech needs the page to have had a tap
+         (sticky user activation) when env.needsActivation is set. */
+      if (text && env.needsActivation && !env.activated) { utterance.onerror?.({ error: "not-allowed" }); return; }
+      /* Stricter: the FIRST speak() has to run inside the tap (env.gestureOnly),
+         not merely after one; once one has, later parts may follow. A reader
+         that waits before its first speak() fails here, as on Android Chrome. */
+      if (text && env.gestureOnly && !inGesture && !env.speechUnlocked) { utterance.onerror?.({ error: "not-allowed" }); return; }
+      if (text) env.spoken.push(text);
       speakingNow = utterance;
       utterance.onstart?.({});
       if (env.speechHang && text) return;
@@ -98,8 +107,10 @@ const urlFor = (p) => `https://signed.example/${p.body.ref.id}/${p.body.seg}`;
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 10)); };
 
 let reader = null;
-function Harness({ segments, itemKey, itemRef }) {
-  reader = mod.useReadAloud(segments, itemKey, itemRef);
+/* voice: "ai" opts into the AI voice; left out, the hook uses the
+   shipped default (VOICE). */
+function Harness({ segments, itemKey, itemRef, voice }) {
+  reader = mod.useReadAloud(segments, itemKey, itemRef, voice ? { voice } : undefined);
   return null;
 }
 let root = createRoot(document.getElementById("host"));
@@ -109,7 +120,7 @@ window.T = {
   env,
   async render(props) { root.render(<Harness {...props} />); await settle(); },
   /* A tap: the reader's method called inside a user gesture. */
-  async tap(method) { env.gesture = true; try { reader[method](); } finally { env.gesture = false; } await settle(); },
+  async tap(method) { env.gesture = true; env.activated = true; try { reader[method](); } finally { env.gesture = false; } await settle(); },
   async setPrefs(patch) { reader.setPrefs(patch); await settle(); },
   pending: () => pending.map((p) => p.body),
   /* Answer every waiting request. replies: { [seg]: [status, data] }, with

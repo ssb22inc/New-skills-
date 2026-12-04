@@ -101,6 +101,12 @@ export const COEFFICIENTS = { acidosis: [[1, 2], [3.5, 4]], alkalosis: [[2, 2], 
    (Sol, round 16); the linear rule is not trusted below that, so a lower
    value raises an added metabolic acidosis. Approximate, not a cutoff. */
 export const RESP_ALK_HCO3_FLOOR = 12;
+/* Well below that floor (more than 1 mEq/L under it), an extrapolated
+   estimate cannot confirm compensation at all: a value there is not counted
+   as a fit, so it can never read "fully compensated" (diagram review,
+   PR #200: 7.45 / 12 / 8 did). Just below the floor keeps the borderline
+   wording. */
+export const RESP_ALK_FLOOR_MARGIN = 1;
 /* Acute (non-renal) buffering rarely raises HCO₃⁻ above about 30–32 mEq/L,
    and the linear respiratory-acidosis rules are bedside approximations for
    moderate hypercapnia, not the whole PaCO₂ range (Sol, round 17: 7.13 /
@@ -151,6 +157,7 @@ export function compensationLimit(primary, kind, { paco2, hco3 }) {
     return range("HCO₃⁻", hco3, lo, hi, kind === "alkalosis", [mid(acuteB), mid(chronicB)],
       { acuteFit: inBand(hco3, acuteB), chronicFit: inBand(hco3, chronicB), acuteBand: acuteB.map(r1), chronicBand: chronicB.map(r1),
         belowFloor: kind === "alkalosis" && hco3 < RESP_ALK_HCO3_FLOOR,
+        wellBelowFloor: kind === "alkalosis" && hco3 < RESP_ALK_HCO3_FLOOR - RESP_ALK_FLOOR_MARGIN,
         /* the formula band is kept as taught; a value above the usual acute
            buffering limit is flagged as unusual, not excluded (Sol, round 18) */
         acuteUnusual: kind === "acidosis" && inBand(hco3, acuteB) && hco3 > ACUTE_RESP_ACID_HCO3_MAX });
@@ -302,7 +309,7 @@ export function interpretAbg({ ph, paco2, hco3, precision = null }) {
   /* A rule that can't be applied here is NOT a fit (Sol, round 18: above
      the rules' PaCO₂ range a wide placeholder counted as compensation, so
      7.37 / 81 / 45 read "fully compensated"). */
-  const fits = tested.filter((c) => !offRange(c.limit) && !c.limit.outsideRules);
+  const fits = tested.filter((c) => !offRange(c.limit) && !c.limit.outsideRules && !c.limit.wellBelowFloor);
   /* Handled before any expected-range or mixed-disorder wording, so the
      placeholder interval is never shown as expected compensation (Sol,
      round 19: 7.11 / 81 / 25 printed "about 26.1–60"). */
@@ -317,6 +324,16 @@ export function interpretAbg({ ph, paco2, hco3, precision = null }) {
       ...(tooLow ? { mixed: "metabolic acidosis" } : {}),
       caution: tooLow ? "Compensation not evaluable at this PaCO₂, but HCO₃⁻ is lower than acute buffering gives: an added metabolic acidosis is possible." : cautionFor(L, u.primary, null),
       reading: `${cap(u.primary)} ${u.kind} pattern, compensation not evaluable here: ${courseText(L)}.${lowNote}${fits.length ? ` A ${fits.map((f) => `${f.primary} ${f.kind}`).join(" or ")} reading also fits the values.` : ""}` };
+  }
+  /* A respiratory alkalosis whose HCO₃⁻ lies well below what it alone
+     produces: the estimate is extrapolated past its reliable range, so no
+     compensation verdict is given, and the added metabolic acidosis is named. */
+  const subFloor = tested.find((c) => c.limit.wellBelowFloor && !offRange(c.limit));
+  if (subFloor) {
+    const L = subFloor.limit;
+    return { disorder: `${subFloor.primary} ${subFloor.kind}`, primary: subFloor.primary, compensation: "not evaluable", mixedPossible: true, mixed: "metabolic acidosis",
+      caution: `HCO₃⁻ below about ${RESP_ALK_HCO3_FLOOR}–15 is more than respiratory alkalosis usually explains: compensation can't be confirmed, and an added metabolic acidosis is possible; the history decides.`,
+      reading: `${cap(subFloor.primary)} ${subFloor.kind} pattern, compensation not evaluable here: ${courseText(L)}.${fits.length ? ` A ${fits.map((f) => `${f.primary} ${f.kind}`).join(" or ")} reading also fits the values.` : ""}` };
   }
   const otherNormalFor = (c) => (c.primary === "respiratory" ? hco3Normal : co2Normal);
   const romeFor = (c) => (phState === "normal" ? (otherNormalFor(c) ? "unclear" : "full") : otherNormalFor(c) ? "none" : "partial");
@@ -485,7 +502,10 @@ function CompTile({ x, y, title, lines, at, i }) {
 /* The method the overview teaches, in words: the concept view's whole
    description, and appended to a populated one so the method panels are
    never missing from it (Sol, round 15). */
-const ABG_METHOD_DESC = "Method: pH normal 7.35 to 7.45; PaCO2 normal 35 to 45 mmHg, and a high PaCO2 pushes toward acidosis; HCO3 normal 22 to 26 mEq/L, and a low HCO3 pushes toward acidosis, a high one toward alkalosis; the actual pH depends on both together. Match the value that moves with the pH: respiratory opposite, metabolic equal. If both values push the pH the same way, both are primary: a combined disorder, not compensation. Compensation means the other value has an opposing effect on pH: other value still normal means uncompensated; out of range with an opposing effect on pH but pH still out of range means partially compensated; pH back in range with both values out of range and opposing effects on pH means fully compensated (in compensation PaCO2 and HCO3 usually rise or fall together); pH in range with only one value out means compensation cannot be established from these values. Expected compensation, once established: metabolic acidosis PaCO2 about 1.5 times HCO3 plus 8, plus or minus 2; metabolic alkalosis PaCO2 about 0.7 times HCO3 plus 21, or 40 plus 0.7 times (HCO3 minus 24), plus or minus 2, rarely above about 55; respiratory acidosis HCO3 about 24 plus 1 to 2 (acute) or 3.5 to 4 (chronic) for each 10 mmHg PaCO2 is above 40; respiratory alkalosis HCO3 about 24 minus 2 (acute) or 4 to 5 (chronic) for each 10 mmHg PaCO2 is below 40, each plus or minus 2; references vary in these coefficients. These are approximations; a value well outside suggests a mixed disorder.";
+const ABG_METHOD_DESC = "Method: pH normal 7.35 to 7.45; PaCO2 normal 35 to 45 mmHg, and a high PaCO2 pushes toward acidosis; HCO3 normal 22 to 26 mEq/L, and a low HCO3 pushes toward acidosis, a high one toward alkalosis; the actual pH depends on both together. Match the value that moves with the pH: respiratory opposite, metabolic equal. If both values push the pH the same way, both are primary: a combined disorder, not compensation. Compensation means the other value has an opposing effect on pH: other value still normal means uncompensated; out of range with an opposing effect on pH but pH still out of range means partially compensated; pH back in range with both values out of range and opposing effects on pH means fully compensated (in compensation PaCO2 and HCO3 usually rise or fall together); pH in range with only one value out means compensation cannot be established from these values. Expected compensation, once established: metabolic acidosis PaCO2 about 1.5 times HCO3 plus 8, plus or minus 2; metabolic alkalosis PaCO2 about 0.7 times HCO3 plus 21, or 40 plus 0.7 times (HCO3 minus 24), plus or minus 2, rarely above about 55; respiratory acidosis HCO3 about 24 plus 1 to 2 (acute) or 3.5 to 4 (chronic) for each 10 mmHg PaCO2 is above 40; respiratory alkalosis HCO3 about 24 minus 2 (acute) or 4 to 5 (chronic) for each 10 mmHg PaCO2 is below 40, each plus or minus 2; references vary in these coefficients. Limits, as in the rules panel: the respiratory-acidosis rules are used for a PaCO2 up to about 80, and above that no acute or chronic fit is claimed; acute buffering rarely raises HCO3 above about 30 to 32; respiratory alkalosis alone rarely takes HCO3 below about 12 to 15. These are approximations; a value well outside suggests a mixed disorder.";
+/* What a screen reader hears after the method, whatever is shown: the same
+   oxygenation warning the populated description gives. */
+const ABG_OXYGENATION_DESC = "Oxygenation (PaO2, SaO2) is assessed separately.";
 
 /* The rules the interpreter uses, shown so a student can do the check the
    explainer asks for (Sol, round 6). */
@@ -532,8 +552,8 @@ export function AbgDiagram({ params = ABG_EXAMPLE, focus = null }) {
     <Frame h={OY + 8} focus={focus} title="Acid–base reading of an arterial blood gas"
       regions={{ ph: [0, 100], co2: [104, 196], hco3: [200, 292], rome: [RY - 4, RY + 132], result: [RY + 132, CY + 6], comp: [TY - 4, TY + 182], rules: [LY - 4, LY + ruleH + 4] }}
       desc={concept
-        ? ABG_METHOD_DESC
-        : `pH ${showAbg(params, "ph")} (normal 7.35 to 7.45), PaCO2 ${showAbg(params, "paco2")} mmHg (35 to 45; high pushes toward acidosis), HCO3 ${showAbg(params, "hco3")} mEq/L (22 to 26; low pushes toward acidosis). ${r.reading} ${ABG_METHOD_DESC} Oxygenation (PaO2, SaO2) is assessed separately.`}>
+        ? `${ABG_METHOD_DESC} ${ABG_OXYGENATION_DESC}`
+        : `pH ${showAbg(params, "ph")} (normal 7.35 to 7.45), PaCO2 ${showAbg(params, "paco2")} mmHg (35 to 45; high pushes toward acidosis), HCO3 ${showAbg(params, "hco3")} mEq/L (22 to 26; low pushes toward acidosis). ${r.reading} ${ABG_METHOD_DESC} ${ABG_OXYGENATION_DESC}`}>
       <G id="ph">
         <Gauge x={20} y={66} w={320} min={7.1} max={7.7} lo={7.35} hi={7.45} value={concept ? null : params.ph} decimals={2}
           text={concept ? null : showAbg(params, "ph")}

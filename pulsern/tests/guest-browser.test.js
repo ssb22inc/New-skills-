@@ -70,6 +70,10 @@ for (const [name, viewport, touch] of [["phone", { width: 390, height: 844 }, tr
           if (i === 1) {
             await page.locator(".lab-fab").click();
             await page.waitForSelector(".toolkit.open");
+            // the pill opens the tutor tab; a guest is invited to sign up for it, and Labs stays open
+            await expect(page.getByText("AI Tutor is part of your free account", { exact: true }).isVisible()).resolves.toBe(true);
+            expect(await page.getByPlaceholder("Ask AI Tutor").count()).toBe(0);
+            await page.getByRole("tab", { name: "Labs" }).click();
             await page.getByPlaceholder(/Search a lab value/).fill("potassium");
             await expect(page.locator(".lp-row").count()).resolves.toBeGreaterThan(0);
             await page.getByPlaceholder(/Search a lab value/).fill("what is preload");
