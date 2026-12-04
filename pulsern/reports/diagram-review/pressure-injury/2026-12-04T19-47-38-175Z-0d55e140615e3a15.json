@@ -1,0 +1,21 @@
+{
+  "id": "pressure-injury",
+  "title": "Pressure injury stages",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T19:47:38.175Z",
+  "images": 16,
+  "key": "0d55e140615e3a15",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.292676
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No verified substantive problems found in the pressure-injury content, supplied images, or relevant rendering logic. Actual narration audio and the app-level NCSBN footer were not supplied and could not be verified.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

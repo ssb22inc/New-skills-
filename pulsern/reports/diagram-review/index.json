@@ -1,7 +1,7 @@
 {
   "abg": {
-    "key": "65f826878a71eebc",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "bf216b358855f66f",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/ph",
@@ -22,19 +22,19 @@
     ],
     "verdict": "FAIL",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:36:10.635Z",
+    "reviewedAt": "2026-12-04T19:30:04.240Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/abg/2026-12-04T09-36-10-635Z-65f826878a71eebc.md",
+    "report": "reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.md",
     "counts": {
-      "blocker": 0,
+      "blocker": 1,
       "major": 1,
       "minor": 0
     },
-    "sig": "W6NErj376i6K70fmRyQkkkXALPLGGwGsyIoW07CDNEkF91g9hFxCwzk4hXnM4ukms9LvlD/id2S9NUWT6cutAg=="
+    "sig": "Wy+f8eXYq0+g9/G2m/HB6ELmi2ccBzOmoIy3FWZ/7AJoKSfRyuZmmRZ3kXS9DwDiL43B7sKi52HFY05yAaTiAA=="
   },
   "potassium": {
-    "key": "fcaf12f97cc6cd7d",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "caecf17b3a054a7a",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/range",
@@ -55,19 +55,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:41:28.089Z",
+    "reviewedAt": "2026-12-04T19:35:41.493Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/potassium/2026-12-04T09-41-28-089Z-fcaf12f97cc6cd7d.md",
+    "report": "reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.md",
     "counts": {
       "blocker": 0,
       "major": 0,
       "minor": 0
     },
-    "sig": "Go//ZW9kft6hcIMl3EXkIvuMtnqpGfnOzkyKNyi3PXEfHzYGyQB9LHe7m/97bTTXaLn7naXmK/nIwXxybfIUAg=="
+    "sig": "ELjTkCthx+Df4CgMEdjRkqHNIEjs8+GHOCTOTgx18lioxsRS8aqK9D0tXjwZa+QCl/26iaf9BVCJehwLx3y5Aw=="
   },
   "tonicity": {
-    "key": "fafab01aa7d78a0a",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "a38e9c56618412c3",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/isotonic",
@@ -86,19 +86,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:45:35.156Z",
+    "reviewedAt": "2026-12-04T19:38:44.092Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/tonicity/2026-12-04T09-45-35-156Z-fafab01aa7d78a0a.md",
+    "report": "reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.md",
     "counts": {
       "blocker": 0,
       "major": 0,
       "minor": 1
     },
-    "sig": "hf+AoGb75cHRquyXItMJRb2UypkPYKX85aIGqeBFbejgwX+GHWfdyQNfl8rOpJWoL5Oj4ElGDUnFwlDUgEtMDA=="
+    "sig": "Q4Vw7ctYf+wr6ZlHQoUOEme2NZU19ou/Nan0+lyYb9nG3QJEz3AOcGMdIeEH9xiuJ6yg4QL1VC9rznTlUjddCg=="
   },
   "insulin": {
-    "key": "212939bf2bfb9d29",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "5e9ffd942f0aabc6",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/idea",
@@ -119,19 +119,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:47:56.228Z",
+    "reviewedAt": "2026-12-04T19:41:44.050Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/insulin/2026-12-04T09-47-56-228Z-212939bf2bfb9d29.md",
+    "report": "reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.md",
     "counts": {
       "blocker": 0,
       "major": 0,
-      "minor": 0
+      "minor": 1
     },
-    "sig": "TwR1wJIII9WA0s8jP9v5nT4ZyLn/fifVWlHbmlpeaabgX/aWLeLLB8RE39qYFp1kC5gcyo7WO9xi++dMGRt7AA=="
+    "sig": "L21qyBc2LU8QtYhCRrg1vn9CFIO8wXA3jEjee9ZW8LMfcWZmVWpHsQLtYsv1aDsvTWNP/F+ZikmMEs+VlwIcCw=="
   },
   "isolation": {
-    "key": "b9644eb7315e0f7b",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "9922c92cd46ee66e",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/standard",
@@ -139,6 +139,7 @@
       "light/cdiff",
       "light/droplet",
       "light/airborne",
+      "light/zoster",
       "light/transport",
       "dark/static",
       "dark/standard",
@@ -146,23 +147,24 @@
       "dark/cdiff",
       "dark/droplet",
       "dark/airborne",
+      "dark/zoster",
       "dark/transport"
     ],
-    "verdict": "FAIL",
+    "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:50:30.049Z",
+    "reviewedAt": "2026-12-04T19:45:13.511Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/isolation/2026-12-04T09-50-30-049Z-b9644eb7315e0f7b.md",
+    "report": "reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.md",
     "counts": {
       "blocker": 0,
-      "major": 1,
-      "minor": 0
+      "major": 0,
+      "minor": 1
     },
-    "sig": "WYHUJCywbnbUx0VgGNXJ6yq+JLib018Lg0BGuB8qeKeamx8AvQB2uRolqsjGBaXqxuRZv8UCkQfOd/owDnIfBA=="
+    "sig": "CJfc7I58VEbetUIIb21ol/VZA7nr+a3hELbyuABNCIdtu9w6uADL2JVKHn2OqMQOoYAyKTxuVjb2RzGlQhY6Bg=="
   },
   "pressure-injury": {
-    "key": "331b2226dffd0824",
-    "sourceKey": "6302d25b7d9fb281e07ef222",
+    "key": "0d55e140615e3a15",
+    "sourceKey": "eb57222608a8822a409160c3",
     "frames": [
       "light/static",
       "light/layers",
@@ -181,16 +183,16 @@
       "dark/other",
       "dark/prevent"
     ],
-    "verdict": "FAIL",
+    "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T09:53:50.298Z",
+    "reviewedAt": "2026-12-04T19:47:38.175Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/pressure-injury/2026-12-04T09-53-50-298Z-331b2226dffd0824.md",
+    "report": "reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.md",
     "counts": {
       "blocker": 0,
-      "major": 1,
+      "major": 0,
       "minor": 0
     },
-    "sig": "1BGTUHN+uZcLX9RREj4Hguw29FLewzWLP8v5wSqQLv/VDSpE4HbuurRPpJYuHbGC1a2fLGcO3hjOHP2mjn/PCQ=="
+    "sig": "94HJgOjkmP52cJUVCqOWaKK+QhZE4d6wV/PF8SA9LBoUzLQe11cHD7SJqnGYMuOrt/4IYKbWm212eqsdG5wKBg=="
   }
 }

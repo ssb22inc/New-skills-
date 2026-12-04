@@ -1,0 +1,40 @@
+{
+  "id": "abg",
+  "title": "ABG: acid–base reading",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T19:30:04.240Z",
+  "images": 16,
+  "key": "bf216b358855f66f",
+  "findings": [
+    {
+      "severity": "blocker",
+      "area": "clinical",
+      "where": "src/diagrams/abg.jsx — CANDIDATES.own(), interpretAbg() candidate filtering and no-fit branch",
+      "title": "Reference cutoffs incorrectly exclude a compatible primary disorder",
+      "problem": "For { ph: 7.41, paco2: 35, hco3: 21.5 }, the values are internally consistent. The taught chronic respiratory-alkalosis rule predicts HCO₃⁻ about 21.5–22 at PaCO₂ 35, so a mild respiratory alkalosis with compensation is compatible. However, own() excludes respiratory alkalosis because PaCO₂ is not below 35. The interpreter tests only metabolic acidosis, finds PaCO₂ below Winter's expected 38.3–42.3, and reports possible mixed metabolic acidosis plus respiratory alkalosis 'rather than a single compensated one.' An in-range primary variable does not establish that the other variable's abnormality must be primary.",
+      "fix": "Separate reference-range grading from physiologic candidate eligibility. When one value is abnormal and pH is in range, retain compatible primary processes whose driving value remains within its population reference interval. Report uncertainty rather than favoring a mixed disorder solely because of that cutoff. Add this triple as a regression case.",
+      "confidence": "high"
+    },
+    {
+      "severity": "major",
+      "area": "accessibility",
+      "where": "Images 6 and 14 / step 'compensation' — abgStepDesc(); images 1 and 9 — ABG_METHOD_DESC",
+      "title": "Text alternative directs students to check the wrong value",
+      "problem": "The compensation-step description says, 'pH in range with one value out, check that value against the expected compensation.' That points to the abnormal primary value, whereas the visible caption correctly instructs checking the other system's still-in-range value. For 7.36 / 36 / 19.7, the required check is PaCO₂ 36 against Winter's 35.6–39.6—not HCO₃⁻ 19.7. The overview alternative also omits this distinction, saying only that compensation cannot be established from these values.",
+      "fix": "Explicitly name 'the other system's still-in-range value' in both alternatives. Distinguish inability to assign a reference-range compensation label from compatibility with expected physiologic compensation. Generate these instructions from the same canonical wording as the visible caption.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.382331
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "Do not publish yet. The interpreter can wrongly favor a mixed disorder by excluding a physiologically compatible primary process. The accessible compensation instructions also identify the wrong value to check.",
+  "verdict": "FAIL",
+  "counts": {
+    "blocker": 1,
+    "major": 1,
+    "minor": 0
+  }
+}

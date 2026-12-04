@@ -1,0 +1,31 @@
+{
+  "id": "isolation",
+  "title": "Isolation precautions",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T19:45:13.511Z",
+  "images": 16,
+  "key": "9922c92cd46ee66e",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "pedagogy",
+      "where": "Images 1, 7, 9 and 15; step \"zoster\"; ZOSTER array, caption and narration",
+      "title": "Missing post-rule-out branch for localized zoster",
+      "problem": "The immunocompromised-client branch ends at \"until dissemination is ruled out\" without stating what follows. Fact 6 supplies the answer, but the learner-facing diagram and explainer do not. Students must infer both the subsequent precaution level and the continued need to cover lesions.",
+      "fix": "Explicitly add: \"Once dissemination is ruled out: standard precautions, with lesions covered until dry and crusted.\" Keep the diagram, text alternative, caption and narration aligned.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.3006285
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No blocker identified. The zoster decision aid leaves one clinically relevant branch implicit.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}
