@@ -1,0 +1,21 @@
+{
+  "id": "insulin",
+  "title": "Insulin action times",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T20:14:20.019Z",
+  "images": 16,
+  "key": "a7375450560ae30c",
+  "findings": [],
+  "usage": {
+    "costUsd": 0.2851235
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "No confirmed defects found in the supplied insulin renders, clinical text, or valid-input branches. Peak-window calculations handle midnight rollover and peakless glargine consistently.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 0
+  }
+}

@@ -1,7 +1,7 @@
 {
   "abg": {
-    "key": "bf216b358855f66f",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "a61a4059c0ef48d6",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/ph",
@@ -20,21 +20,21 @@
       "dark/limits",
       "dark/worked"
     ],
-    "verdict": "FAIL",
+    "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:30:04.240Z",
+    "reviewedAt": "2026-12-04T20:04:12.363Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/abg/2026-12-04T19-30-04-240Z-bf216b358855f66f.md",
+    "report": "reports/diagram-review/abg/2026-12-04T20-04-12-363Z-a61a4059c0ef48d6.md",
     "counts": {
-      "blocker": 1,
-      "major": 1,
+      "blocker": 0,
+      "major": 0,
       "minor": 0
     },
-    "sig": "Wy+f8eXYq0+g9/G2m/HB6ELmi2ccBzOmoIy3FWZ/7AJoKSfRyuZmmRZ3kXS9DwDiL43B7sKi52HFY05yAaTiAA=="
+    "sig": "HBTuJB/AgGG6or43Qj+a1y9aTeQOoy6xvIzkvCCx1DZqpAMs5suh9rOviWlUOeCytkAApNdc6FN0Rz/eMtZ9AQ=="
   },
   "potassium": {
-    "key": "caecf17b3a054a7a",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "f59bdee6b607d9f4",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/range",
@@ -55,19 +55,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:35:41.493Z",
+    "reviewedAt": "2026-12-04T20:09:12.589Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/potassium/2026-12-04T19-35-41-493Z-caecf17b3a054a7a.md",
+    "report": "reports/diagram-review/potassium/2026-12-04T20-09-12-589Z-f59bdee6b607d9f4.md",
     "counts": {
       "blocker": 0,
       "major": 0,
       "minor": 0
     },
-    "sig": "ELjTkCthx+Df4CgMEdjRkqHNIEjs8+GHOCTOTgx18lioxsRS8aqK9D0tXjwZa+QCl/26iaf9BVCJehwLx3y5Aw=="
+    "sig": "JG8GG1nPX4FGr+hnWO/tGGpsodmBmqXZpywMm6wj2/fwxywIUd6WGbtC3Oi8ymN1nxlqxT6mFKKVAJWGbdbgDg=="
   },
   "tonicity": {
-    "key": "a38e9c56618412c3",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "520eb1077c9142aa",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/isotonic",
@@ -84,21 +84,21 @@
       "dark/dextrose",
       "dark/safety"
     ],
-    "verdict": "PASS",
+    "verdict": "FAIL",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:38:44.092Z",
+    "reviewedAt": "2026-12-04T20:11:50.937Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/tonicity/2026-12-04T19-38-44-092Z-a38e9c56618412c3.md",
+    "report": "reports/diagram-review/tonicity/2026-12-04T20-11-50-937Z-520eb1077c9142aa.md",
     "counts": {
       "blocker": 0,
-      "major": 0,
+      "major": 1,
       "minor": 1
     },
-    "sig": "Q4Vw7ctYf+wr6ZlHQoUOEme2NZU19ou/Nan0+lyYb9nG3QJEz3AOcGMdIeEH9xiuJ6yg4QL1VC9rznTlUjddCg=="
+    "sig": "QwemFd9NSx1UU1GXsbadyef74Gowik+BUc2vTm3H85zsfMOu6ELZdNYFm/86y8MirMN6Uo2LKHGONNAGWo9+AQ=="
   },
   "insulin": {
-    "key": "5e9ffd942f0aabc6",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "a7375450560ae30c",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/idea",
@@ -119,19 +119,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:41:44.050Z",
+    "reviewedAt": "2026-12-04T20:14:20.019Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/insulin/2026-12-04T19-41-44-050Z-5e9ffd942f0aabc6.md",
+    "report": "reports/diagram-review/insulin/2026-12-04T20-14-20-019Z-a7375450560ae30c.md",
     "counts": {
       "blocker": 0,
       "major": 0,
-      "minor": 1
+      "minor": 0
     },
-    "sig": "L21qyBc2LU8QtYhCRrg1vn9CFIO8wXA3jEjee9ZW8LMfcWZmVWpHsQLtYsv1aDsvTWNP/F+ZikmMEs+VlwIcCw=="
+    "sig": "pedL2gffnMMpaRmuVPaT1uJy8jDIMyzRWkdTcxrgpDJbCh/vdIvfL/6XPY5xPAjq/cukeaZKYixFxyncfwAIAQ=="
   },
   "isolation": {
-    "key": "9922c92cd46ee66e",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "9a07cafbb9fff1e8",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/standard",
@@ -152,19 +152,19 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:45:13.511Z",
+    "reviewedAt": "2026-12-04T20:16:20.208Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/isolation/2026-12-04T19-45-13-511Z-9922c92cd46ee66e.md",
+    "report": "reports/diagram-review/isolation/2026-12-04T20-16-20-208Z-9a07cafbb9fff1e8.md",
     "counts": {
       "blocker": 0,
       "major": 0,
-      "minor": 1
+      "minor": 0
     },
-    "sig": "CJfc7I58VEbetUIIb21ol/VZA7nr+a3hELbyuABNCIdtu9w6uADL2JVKHn2OqMQOoYAyKTxuVjb2RzGlQhY6Bg=="
+    "sig": "wxVvI0vSCdjVcnfSXUaokWR+CW8DG3FX5M0ympGiYT8pPJDbw5fWGr9xh9yoeepAfKRmwURZfZ7KlWvZJdHPAQ=="
   },
   "pressure-injury": {
-    "key": "0d55e140615e3a15",
-    "sourceKey": "eb57222608a8822a409160c3",
+    "key": "4f11c7955ede81ad",
+    "sourceKey": "a5429ba86c0a425c12716552",
     "frames": [
       "light/static",
       "light/layers",
@@ -185,14 +185,14 @@
     ],
     "verdict": "PASS",
     "completed": true,
-    "reviewedAt": "2026-12-04T19:47:38.175Z",
+    "reviewedAt": "2026-12-04T20:19:08.774Z",
     "model": "openai/gpt-6.1-sol",
-    "report": "reports/diagram-review/pressure-injury/2026-12-04T19-47-38-175Z-0d55e140615e3a15.md",
+    "report": "reports/diagram-review/pressure-injury/2026-12-04T20-19-08-774Z-4f11c7955ede81ad.md",
     "counts": {
       "blocker": 0,
       "major": 0,
-      "minor": 0
+      "minor": 1
     },
-    "sig": "94HJgOjkmP52cJUVCqOWaKK+QhZE4d6wV/PF8SA9LBoUzLQe11cHD7SJqnGYMuOrt/4IYKbWm212eqsdG5wKBg=="
+    "sig": "RfJn1DuhWtrdKOFfL333p4jJUMXxBsfYZo2XnVS0MLtW2FyHosDdTKXH3w/jObTl8En3my/AQ1QDlR0uwtxWCg=="
   }
 }

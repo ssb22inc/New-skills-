@@ -1,0 +1,31 @@
+{
+  "id": "pressure-injury",
+  "title": "Pressure injury stages",
+  "model": "openai/gpt-6.1-sol",
+  "reviewedAt": "2026-12-04T20:19:08.774Z",
+  "images": 16,
+  "key": "4f11c7955ede81ad",
+  "findings": [
+    {
+      "severity": "minor",
+      "area": "visual",
+      "where": "Images 1–6 and 9–14, Stage 1 column; Redness()",
+      "title": "Stage 1 redness annotation crosses into fat",
+      "problem": "The dermis ends at y=130, but the dashed redness boundary extends to y=133 and its fill to y=134. The marked skin region therefore visibly enters the fat band. In a cross-section teaching tissue landmarks, this suggests subcutaneous involvement rather than simply non-blanchable erythema of intact skin.",
+      "fix": "Keep the redness fill and dashed boundary within the skin bands, stopping above the dermis–fat boundary. Preserve the uninterrupted skin surface.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "costUsd": 0.288856
+  },
+  "error": null,
+  "completed": true,
+  "assessment": "Correct the Stage 1 annotation. No clinical blocker identified in the supplied staging definitions.",
+  "verdict": "PASS",
+  "counts": {
+    "blocker": 0,
+    "major": 0,
+    "minor": 1
+  }
+}
