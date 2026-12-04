@@ -1,0 +1,42 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "f5721f4a72eedf19df34dd3a6b593b6b929e587c",
+    "head": "a07dec8a0661fbc65bd9b8046a47c6f7180cdb41",
+    "pr": "201"
+  },
+  "reviewedAt": "2026-12-04T12:57:03.533Z",
+  "filesReviewed": [
+    "pulsern/src/read-aloud.jsx",
+    "pulsern/tests/browser/read-aloud-harness.jsx",
+    "pulsern/tests/read-aloud-hook.test.js"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "severity": "major",
+      "file": "pulsern/src/read-aloud.jsx",
+      "line": 507,
+      "title": "Resume skips a paused read-on-screen part instead of repeating it",
+      "problem": "The new `if (i < firstVoiced) continue;` is used on every `playOnDevice(start)` invocation, including Resume. When `start` is an unvoiceable part and a later voiceable part exists, `firstVoiced` is after `start`, so the part the student paused on is skipped without its `readingMs` wait. This contradicts the nearby contract: \"Pause stops at the current part; resume repeats that part from its start.\"",
+      "failure_scenario": "Device voice is active. Segments are `[\"Which value is the priority?\", \"0.1 milligrams per kilogram · 70 kg.\", \"Sodium 138.\"]`. The student listens, then pauses while the second, sign-only part is highlighted. Tapping Resume calls `playOnDevice(1)`; `firstVoiced` is 2, so `i=1` hits `continue` and the second part is never shown for its reading time. The reader immediately speaks `\"Sodium 138.\"`.",
+      "fix": "Distinguish a fresh Listen from a Resume, or otherwise preserve the paused on-screen part while still priming the next voiceable part's `speak()` inside the resume tap. Add a browser test that pauses on a middle unvoiceable part and asserts Resume re-shows it before reading the next voiced part.",
+      "confidence": "high"
+    }
+  ],
+  "usage": {
+    "promptTokens": 28276,
+    "completionTokens": 42101,
+    "reasoningTokens": 41706,
+    "costUsd": 0.20376152
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "One real regression in the device-voice path: the new first-voiced skip applies on Resume as well as Listen, so a paused read-on-screen part is skipped instead of repeated. This contradicts the hook's resume comment and can rush the student past a part that must be read on screen.",
+  "counts": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 0
+  }
+}
