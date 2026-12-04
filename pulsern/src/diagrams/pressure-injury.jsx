@@ -416,7 +416,7 @@ export function PressureInjuryDiagram({ focus = null }) {
 const COLUMNS_TEXT = "Four cross-sections of the same skin, Stage 1 to Stage 4, through epidermis, dermis, fat, muscle and bone (legend below). Stage 1: intact skin with a dashed red area. Stage 2: a shallow wound into the dermis. Stage 3: a wound into the fat, with fat lobules and labelled slough on its bed. Stage 4: a wound down to muscle.";
 const stageText = (i) => `${STAGES[i][0]}: ${STAGES[i][1]}`;
 export function pressureStepDesc(key) {
-  if (key === "layers") return `Stages: what the tissue shows; the same skin, cut through; real depth varies. ${COLUMNS_TEXT} ${STAGES.map((_, i) => stageText(i)).join(" ")} Not a required progression; healing keeps its stage.`;
+  if (key === "layers") return `Stages: what the tissue shows; the same skin, cut through; real depth varies. ${COLUMNS_TEXT} Not a required progression; healing keeps its stage.`;
   const m = /^stage(\d)$/.exec(key);
   if (m) return `${COLUMNS_TEXT} The Stage ${m[1]} column is outlined. ${stageText(Number(m[1]) - 1)}`;
   if (key === "other") return `Unstageable: a strip with slough or eschar over the base and a question mark below. ${UNSTAGEABLE} Deep tissue injury: a strip down to bone, with damage in the muscle resting on the bone (labelled: starts where muscle meets bone) spreading up under a dark patch of skin; the bone itself is intact. ${DTPI}`;
@@ -442,7 +442,7 @@ export const pressureInjury = {
     "Prevention includes repositioning on an individualized schedule that is reassessed (every 2 hours is a commonly specified schedule), keeping the head of the bed at or below 30 degrees if clinically appropriate to reduce shear (respiratory or aspiration-prevention needs may require a higher position), pressure-redistributing support surfaces, keeping skin clean and dry, and adequate protein, calories and fluids.",
   ],
   steps: [
-    { key: "layers", desc: (p) => pressureStepDesc("layers", p), focus: ["head", "s1", "s2", "s3", "s4", "legend", "r1", "r2", "r3", "r4", "note"], caption: "Each column is the same skin cut through: epidermis, dermis, fat, muscle and bone. Stages describe what the tissue shows and how much is lost; real depth varies by location, and stages are not a required progression.",
+    { key: "layers", desc: (p) => pressureStepDesc("layers", p), focus: ["head", "s1", "s2", "s3", "s4", "legend", "note"], caption: "Each column is the same skin cut through: epidermis, dermis, fat, muscle and bone. Stages describe what the tissue shows and how much is lost; real depth varies by location, and stages are not a required progression.",
       narration: "Each column is the same skin, cut through: the epidermis, the dermis, fat, muscle, and bone. A stage describes what the tissue shows and how much tissue is lost. Real depth varies from one part of the body to another, and the stages are not a required progression." },
     { key: "stage1", desc: (p) => pressureStepDesc("stage1", p), focus: ["head", "s1", "s2", "s3", "s4", "legend", "r1"], caption: "Stage 1: the skin is intact, with redness that does not blanch when pressed. In darker skin the color change can look different, so warmth, firmness and sensation are also checked.",
       narration: "Stage one. The skin is intact, with an area of redness that does not blanch when you press on it. In darker skin the color change can look different, so warmth, firmness, and sensation are checked too." },

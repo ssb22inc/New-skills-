@@ -28,9 +28,11 @@
       expected compensation — no "which side of 7.40" shortcut picks one
       first. A primary needs its own value abnormal in the direction of the
       problem. A pH in range is NOT taken to prove compensation (Sol, round
-      3): a mild disorder can keep the pH in range all along, so when the
-      other value is also in range the reading says the compensation can't
-      be told.
+      3), and a value inside its reference range is NOT taken to rule it out
+      (review of 2026-12-04): when the pH and the other value are both in
+      range, the reading keeps the reference-range label apart from the
+      physiologic one and says whether that value fits the expected
+      compensation.
    3. One fit: that disorder, with the ROME compensation label. More than
       one fit: both are named, and the history decides. No fit: a mixed
       disorder, naming the second disorder the out-of-range value points to.
@@ -343,10 +345,24 @@ export function interpretAbg({ ph, paco2, hco3, precision = null }) {
     const compensation = romeFor(f);
     const detail = compensationText(f.limit, f.primary);
     if (compensation === "unclear") {
+      /* Review of 2026-12-04 (ABG, major): "a mild disorder whose pH never
+         left the range, or one already compensated" is a false choice. A
+         value can be compensating while it is still inside its reference
+         range, so the reference-range label (pH in range, one value out) is
+         kept apart from the physiologic assessment, which is whether the
+         in-range value fits the expected compensation. The 7.36 / 36 / 19.7
+         case: Winter's formula gives 35.6–39.6, so a PaCO₂ of 36 fits. */
       const own = f.primary === "respiratory" ? "PaCO₂" : "HCO₃⁻", other = f.primary === "respiratory" ? "HCO₃⁻" : "PaCO₂";
+      /* A fit is never off its expected range (a value outside it is the
+         mixed-disorder reading above), so a value left here is compatible
+         with the expected compensation. */
+      const lim = f.limit;
+      const flagged = lim.acuteUnusual || lim.outsideRules || lim.belowFloor || lim.aboveCeiling;
+      const reading = `A ${f.primary} ${f.kind} pattern with the pH in range: ${own} is outside its reference range. ${detail}. ${other} is within that expected range, so it is compatible with expected compensation even though it stays inside its own reference range. A pH in range does not mean no compensation has occurred, and compatibility with the formula does not exclude a mixed disorder, so the trend and history decide.`;
+      const caution = (flagged && cautionFor(lim, f.primary, "unclear"))
+        || "Compatible with the expected compensation, but a mixed disorder can look the same; the history decides.";
       return { disorder: `${f.primary} ${f.kind}`, primary: f.primary, compensation: "unclear", mixedPossible: true,
-        caution: "Only one value is out of range, so compensation can't be established from these values.",
-        reading: `A ${f.primary} ${f.kind} pattern with the pH in range: ${own} is outside its reference range, while the pH and ${other} are inside theirs; ${detail}. This may be a mild disorder whose pH never left the range, or one already compensated. These values can't tell which, so the trend and history decide.` };
+        compensationFit: "compatible", caution, reading };
     }
     const courseUnclear = (f.primary === "respiratory" && !(f.limit.acuteFit && f.limit.chronicFit)) || !!f.limit.aboveCeiling || !!f.limit.belowFloor || !!f.limit.outsideRules;
     const reading = compensation === "none"
@@ -523,7 +539,7 @@ export function verdictLabel(r) {
   if (r.disorder === "normal") return "Acid–base values in range";
   if (r.disorder === "inconsistent") return "Values don't fit: recheck";
   if (r.disorder === "unsupported") return "Outside automatic interpretation range";
-  if (r.compensation === "unclear") return `${cap(r.disorder)} pattern · pH in range`;
+  if (r.compensation === "unclear") return r.compensationFit === "compatible" ? `${cap(r.disorder)} · compensation fits` : `${cap(r.disorder)} pattern · pH in range`;
   if (r.compensation === "not evaluable") return r.mixed ? `Possible mixed: ${r.disorder} + ${r.mixed}` : `${cap(r.disorder)} · compensation not evaluable`;
   if (r.disorder === "indeterminate") return `Either: ${r.alternatives?.join(" or ") ?? "history decides"}`;
   if (r.mixed) return `Possible mixed: ${r.disorder} + ${r.mixed}`;
@@ -592,7 +608,7 @@ export function AbgDiagram({ params = ABG_EXAMPLE, focus = null }) {
         <CompTile x={16} y={TY} i={0} title="Uncompensated" lines={["pH out;", "other value", "still in its", "range"]} at={6} />
         <CompTile x={126} y={TY} i={1} title="Partial" lines={["pH still out;", "other value out,", "opposing its", "effect on pH"]} at={20} />
         <CompTile x={236} y={TY} i={2} title="Full" lines={["pH in range;", "both out, with", "opposing", "effects on pH"]} at={34} />
-        <T x={20} y={TY + 140} size={MIN_TEXT} weight={700}>pH in range, one value out? Can't tell.</T>
+        <T x={20} y={TY + 140} size={MIN_TEXT} weight={700}>pH in range, one value out? Use the limits.</T>
         <T x={20} y={TY + 158} size={MIN_TEXT} weight={700}>Both push the same way? A combined disorder.</T>
         <T x={20} y={TY + 176} size={MIN_TEXT} color={C.muted}>NCLEX labels; then check the limits below.</T>
       </G>
@@ -626,7 +642,7 @@ export function abgStepDesc(key, p) {
   if (key === "lungs") return `Gauge 2, PaCO₂ in mmHg (the lungs; CO₂ is an acid): reference 35–45; a high PaCO₂ pushes toward acid.${valueText(gas, "paco2")}`;
   if (key === "kidneys") return `Gauge 3, HCO₃⁻ in mEq/L (the kidneys; a base): reference 22–26; low pushes toward acid, high toward base.${valueText(gas, "hco3")}`;
   if (key === "rome") return "Panel 4, match the pH with ROME: Respiratory Opposite, pH and PaCO₂ move apart (drawn as a seesaw); Metabolic Equal, pH and HCO₃⁻ move together (drawn as a lift).";
-  if (key === "compensation") return "Three tiles. Uncompensated: pH out; other value still in its range. Partial: pH still out; other value out of range, opposing its effect on pH. Full: pH in range; both out, with opposing effects on pH. Below: pH in range with one value out, can't tell; both pushing the same way, a combined disorder; NCLEX labels, then check the limits.";
+  if (key === "compensation") return "Three tiles. Uncompensated: pH out; other value still in its range. Partial: pH still out; other value out of range, opposing its effect on pH. Full: pH in range; both out, with opposing effects on pH. Below: pH in range with one value out, check that value against the expected compensation in the limits; both pushing the same way, a combined disorder; NCLEX labels, then check the limits.";
   if (key === "limits") return `Panel 5, expected compensation: ${RULES.map(([a, b]) => `${a ? `${a} ` : ""}${b}`).join(". ")}.`;
   if (key === "worked") {
     if (!gas) return "Read pH, then PaCO₂, then HCO₃⁻, then match.";
@@ -665,8 +681,8 @@ export const abg = {
       narration: "Then the kidneys. Bicarbonate is a base. Below twenty-two pushes toward acidosis, and above twenty-six pushes toward alkalosis. The actual pH depends on how it balances against the P-A-C-O-2." },
     { key: "rome", desc: (p) => abgStepDesc("rome", p), focus: ["rome"], caption: "Find the value that matches the pH. ROME: Respiratory, pH and PaCO₂ move Opposite ways. Metabolic, pH and HCO₃⁻ move the Equal way. If both values push the pH the same way, both are primary: a combined disorder.",
       narration: "Now find the value that matches the pH, using ROME. Respiratory: the pH and P-A-C-O-2 move in opposite directions. Metabolic: the pH and bicarbonate move in the same direction. And if both values are pushing the pH the same way, both are primary problems: that is a combined disorder." },
-    { key: "compensation", desc: (p) => abgStepDesc("compensation", p), focus: ["comp"], caption: "Compensation is the other system offsetting the first: its effect on pH opposes the first value's. In compensation PaCO₂ and HCO₃⁻ usually rise together or fall together, because a high PaCO₂ pushes toward acid and a high HCO₃⁻ toward base. NCLEX labels use the reference ranges: pH out with the other value still in range, uncompensated; pH out with the other value out of range, opposing, partially compensated; pH back in range with both values out of range and opposing effects on pH, fully compensated. With the pH in range and only one value out, compensation can't be established from these values. If both values push the pH the same way, it is a combined disorder, not compensation.",
-      narration: "Compensation is the other system offsetting the first, so its effect on the pH opposes the first value's. In compensation, the P-A-C-O-2 and the bicarbonate usually rise together or fall together, because a high P-A-C-O-2 pushes toward acid and a high bicarbonate pushes toward base. The NCLEX labels use the reference ranges. If the pH is out of range and the other value is still in its range, it is called uncompensated. If the other value is out of its range, opposing, but the pH is still abnormal, it is partially compensated. If the pH is back in range and both values are out of range with opposing effects on the pH, it is fully compensated. With the pH in range and only one value out, compensation can't be established from these values. And if both values push the pH the same way, that is a combined disorder, not compensation." },
+    { key: "compensation", desc: (p) => abgStepDesc("compensation", p), focus: ["comp"], caption: "Compensation is the other system offsetting the first: its effect on pH opposes the first value's. In compensation PaCO₂ and HCO₃⁻ usually rise together or fall together, because a high PaCO₂ pushes toward acid and a high HCO₃⁻ toward base. NCLEX labels use the reference ranges: pH out with the other value still in range, uncompensated; pH out with the other value out of range, opposing, partially compensated; pH back in range with both values out of range and opposing effects on pH, fully compensated. With the pH in range and only one value out, the reference-range labels cannot grade the compensation: check whether the value that is still in range fits the expected compensation in the limits panel, because a value can be compensating while it is still inside its reference range. Fitting the formula does not exclude a mixed disorder. If both values push the pH the same way, it is a combined disorder, not compensation.",
+      narration: "Compensation is the other system offsetting the first, so its effect on the pH opposes the first value's. In compensation, the P-A-C-O-2 and the bicarbonate usually rise together or fall together, because a high P-A-C-O-2 pushes toward acid and a high bicarbonate pushes toward base. The NCLEX labels use the reference ranges. If the pH is out of range and the other value is still in its range, it is called uncompensated. If the other value is out of its range, opposing, but the pH is still abnormal, it is partially compensated. If the pH is back in range and both values are out of range with opposing effects on the pH, it is fully compensated. With the pH in range and only one value out, the reference-range labels cannot grade the compensation: check whether the value that is still in range fits the expected compensation in the limits panel, because a value can be compensating while it is still inside its reference range. Fitting the formula does not exclude a mixed disorder. And if both values push the pH the same way, that is a combined disorder, not compensation." },
     { key: "limits", desc: (p) => abgStepDesc("limits", p), focus: ["rules"], caption: "Then check the expected compensation. Metabolic acidosis: PaCO₂ about 1.5 × HCO₃⁻ + 8, ± 2. Metabolic alkalosis: two rules are in use, PaCO₂ about 0.7 × HCO₃⁻ + 21 or 40 + 0.7 × (HCO₃⁻ − 24), each ± 2 (they differ by about 2), and rarely above about 55; a value fitting either counts. For respiratory disorders, start from PaCO₂ 40 and HCO₃⁻ 24. Respiratory acidosis: HCO₃⁻ ≈ 24 + k × ((PaCO₂ − 40) ÷ 10), with k about 1–2 if acute or 3.5–4 if chronic, ± 2. Respiratory alkalosis: HCO₃⁻ ≈ 24 − k × ((40 − PaCO₂) ÷ 10), with k about 2 if acute or 4–5 if chronic, ± 2. These are approximations that assume compensation is established: the respiratory-acidosis rules are used up to a PaCO₂ of about 80, acute buffering rarely raises HCO₃⁻ above about 30–32, and respiratory alkalosis alone rarely takes it below about 12–15. An acute change on top of chronic disease can fall between the acute and chronic estimates. With a normal pH, a normal pH alone doesn't identify the primary process: test each possible primary disorder against its expected compensation, and keep every one that fits. Well outside suggests a mixed disorder.",
       narration: "Then check the expected compensation. In metabolic acidosis, the P-A-C-O-2 should be about one and a half times the bicarbonate, plus eight, give or take two. In metabolic alkalosis, two rules are in use: about zero point seven times the bicarbonate, plus twenty-one, or forty plus zero point seven times the quantity, bicarbonate minus twenty-four. Each is give or take two, they differ by about two, and a value fitting either one counts. It rarely goes above about fifty-five. For respiratory disorders, start from a P-A-C-O-2 of forty and a bicarbonate of twenty-four. In respiratory acidosis, the bicarbonate rises from twenty-four by about one to two for every ten the P-A-C-O-2 is above forty when it's acute, and about three and a half to four when it's chronic, give or take two. In respiratory alkalosis, it falls from twenty-four by about two for every ten below forty when acute, and about four to five when chronic, give or take two. References vary in these numbers. These are approximations that assume compensation is established. The respiratory-acidosis rules are used up to a P-A-C-O-2 of about eighty. Acute buffering rarely raises the bicarbonate above about thirty to thirty-two, and respiratory alkalosis alone rarely takes it below about twelve to fifteen. An acute change on top of chronic disease can fall between the acute and chronic estimates. When the pH is in range, the pH alone doesn't tell you the primary process: test each possible primary disorder against its expected compensation, and keep every one that fits. A value well outside them suggests a mixed disorder." },
     { key: "worked", desc: (p) => abgStepDesc("worked", p), focus: ["ph", "co2", "hco3", "result"], dynamic: true, caption: null,

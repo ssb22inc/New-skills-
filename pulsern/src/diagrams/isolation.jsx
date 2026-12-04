@@ -233,6 +233,16 @@ const Soap = ({ x, y }) => (
 const rowText = (r) => `${r.title}. ${r.how}. Examples: ${r.examples.replace(/\u00a0/g, " ")}. Wear: ${r.wear}. Room: ${r.room}.`;
 const STANDARD_TEXT = "Standard precautions for every client, then add the precautions for how it spreads.";
 const TRANSPORT_TEXT = "Transport, droplet or airborne: the client wears a surgical mask if tolerated; chickenpox or zoster lesions are covered; staff take off a used gown and gloves and clean their hands.";
+/* Shingles (zoster) is not one answer. Review of 2026-12-04 (major): the
+   diagram said only "chickenpox or zoster: cover lesions", which invites
+   treating every case of shingles as airborne, or lesion coverage as enough
+   for disseminated disease. */
+export const ZOSTER = [
+  ["Disseminated:", "airborne and contact precautions."],
+  ["Localized, immunocompromised client:", "airborne and contact precautions until dissemination is ruled out."],
+  ["Localized, immunocompetent client:", "standard precautions, with the lesions covered."],
+];
+const ZOSTER_TEXT = `Shingles (zoster) depends on the case. ${ZOSTER.map(([k, t]) => `${k} ${t}`).join(" ")}`;
 const CDIFF_TEXT = "C. diff: soap and water. Washing removes spores; alcohol rub doesn't kill them. Facility policy sets when rub is used.";
 export const STEP_DESC = {
   standard: STANDARD_TEXT,
@@ -240,6 +250,7 @@ export const STEP_DESC = {
   cdiff: `${rowText(ROWS.contact)} ${CDIFF_TEXT}`,
   droplet: rowText(ROWS.droplet),
   airborne: rowText(ROWS.airborne),
+  zoster: `${rowText(ROWS.airborne)} ${ZOSTER_TEXT}`,
   transport: `${TRANSPORT_TEXT} Drawn beside it: a client wearing a surgical mask, labelled source control.`,
 };
 
@@ -247,15 +258,19 @@ const DESC = "Standard precautions, including hand hygiene, for every client; tr
   + "Contact precautions (spread by touch: skin, wounds, stool, surfaces; for example MRSA, VRE, C. difficile, scabies, head lice, RSV, congenital rubella): gown and gloves; a single room preferred, or a cohort with clients who have the same pathogen and compatible precautions, and if neither is possible infection prevention decides the placement; dedicated or disposable equipment when possible, with shared equipment cleaned and disinfected between clients; for C. difficile, soap and water is commonly emphasized, because washing physically removes spores that alcohol rub does not reliably inactivate; current CDC and facility guidance set when alcohol rub is still used. "
   + "Droplet precautions (larger respiratory droplets spread at close range by coughing, sneezing and talking; for example influenza, pertussis, mumps, acquired rubella, meningococcal disease): surgical mask on entering the room; a single room is preferred, or cohorting with clients who have the same pathogen and compatible precautions; if neither is possible, infection prevention decides the placement. "
   + "Airborne precautions (tiny particles that stay in the air; for example suspected or confirmed pulmonary or laryngeal tuberculosis, measles, chickenpox): a NIOSH-approved N95 or higher-level respirator (fit-tested if tight-fitting), negative-pressure airborne infection isolation room with the door closed. Chickenpox and disseminated zoster need airborne and contact precautions together. "
+  + "Shingles (zoster): disseminated zoster needs airborne and contact precautions; localized zoster in an immunocompromised client needs airborne and contact precautions until dissemination is ruled out; localized zoster in an immunocompetent client needs standard precautions, with the lesions covered. "
   + "On droplet or airborne precautions, the client wears a surgical mask when transported, if tolerated, and chickenpox or zoster lesions are covered; used gown and gloves are removed and hands cleaned before transport, with clean PPE for later handling if needed; escort respiratory protection follows pathogen guidance and facility policy.";
 
+const ZOSTER_LH = (k, t) => paraLines(`${k} ${t}`, 324, MIN_TEXT).length * MIN_TEXT * LH + 4;
+const zosterHeight = () => Math.ceil(42 + ZOSTER.reduce((n, [k, t]) => n + ZOSTER_LH(k, t), 0) + 6);
 export function IsolationDiagram({ focus = null }) {
   const y1 = 64, y2 = y1 + rowHeight(ROWS.contact) + 10, y3 = y2 + rowHeight(ROWS.droplet) + 10;
-  const yT = y3 + rowHeight(ROWS.airborne) + 10, yC = yT + 120;
+  const yZ = y3 + rowHeight(ROWS.airborne) + 10, zH = zosterHeight();
+  const yT = yZ + zH + 10, yC = yT + 120;
   return (
     <Frame h={yC + 88} focus={focus} title="Transmission-based precautions" desc={DESC}
       regions={{ standard: [0, 56], contact: [y1 - 14, y1 + rowHeight(ROWS.contact) + 4], droplet: [y2 - 14, y2 + rowHeight(ROWS.droplet) + 4],
-        airborne: [y3 - 14, y3 + rowHeight(ROWS.airborne) + 4], transport: [yT, yT + 110], cdiff: [yC, yC + 80] }}>
+        airborne: [y3 - 14, y3 + rowHeight(ROWS.airborne) + 4], zoster: [yZ, yZ + zH], transport: [yT, yT + 110], cdiff: [yC, yC + 80] }}>
       <G id="standard">
         <Box x={8} y={6} w={344} h={50} r={10} fill={C.card} lift />
         <HandWash x={26} y={31} />
@@ -271,6 +286,11 @@ export function IsolationDiagram({ focus = null }) {
       <Row id="airborne" y={y3} r={ROWS.airborne}
         scene={(x, y) => <AirborneScene x={x} y={y} />}
         badges={(cy) => <><Badge cx={36} cy={cy}><N95 x={0} y={4} /></Badge><Badge cx={70} cy={cy}><NegRoom x={2} y={0} /></Badge></>} />
+      <G id="zoster">
+        <Box x={8} y={yZ} w={344} h={zH} r={10} fill={C.card} stroke={C.teal} lift />
+        <T x={18} y={yZ + 22} size={BODY_TEXT} weight={700} color={C.accent}>Shingles (zoster): it depends on the case</T>
+        {(() => { let zy = yZ + 42; return ZOSTER.map(([k, t]) => { const at = zy; zy += ZOSTER_LH(k, t); return <Para key={k} x={18} y={at} w={324} size={MIN_TEXT} lead={k} text={t} />; }); })()}
+      </G>
       {/* Shared by droplet AND airborne (Sol: only the droplet row said it). */}
       <G id="transport">
         <Box x={8} y={yT} w={344} h={110} r={10} fill={C.card} stroke={C.teal} lift />
@@ -280,7 +300,7 @@ export function IsolationDiagram({ focus = null }) {
         <Profile x={318} y={yT + 30} masked always />
         <T x={342} y={yT + 100} size={MIN_TEXT} weight={600} anchor="end" color={C.muted}>client: source control</T>
         <T x={18} y={yT + 42} size={MIN_TEXT}>Client: surgical mask if tolerated.</T>
-        <T x={18} y={yT + 61} size={MIN_TEXT}>Chickenpox or zoster: cover lesions.</T>
+        <T x={18} y={yT + 61} size={MIN_TEXT}>Chickenpox or zoster lesions: cover them.</T>
         <T x={18} y={yT + 80} size={MIN_TEXT}>Staff: used gown, gloves off; clean hands.</T>
       </G>
       <G id="cdiff">
@@ -322,6 +342,8 @@ export const isolation = {
       narration: "Droplet precautions are for larger droplets that spread at close range when a client coughs, sneezes, or talks, as with influenza, pertussis, mumps, acquired rubella, and meningococcal disease. Put on a surgical mask as you enter the room. A single room is preferred, or a cohort with clients who have the same pathogen and compatible precautions. If neither is possible, infection prevention decides the placement." },
     { key: "airborne", desc: STEP_DESC["airborne"], focus: ["airborne"], caption: "Airborne: tiny particles that hang in the air, as with pulmonary or laryngeal TB, measles and chickenpox. An N95 or higher-level respirator (fit-tested if tight-fitting), and a negative-pressure room with the door kept closed. Chickenpox also needs contact precautions: gown and gloves.",
       narration: "Airborne precautions are for tiny particles that hang in the air, as with pulmonary or laryngeal tuberculosis, measles, and chickenpox. Wear an N-ninety-five or higher-level respirator, fit-tested if it is tight-fitting, and keep the client in a negative-pressure room with the door closed. Chickenpox also needs contact precautions, so add a gown and gloves." },
+    { key: "zoster", desc: STEP_DESC["zoster"], focus: ["airborne", "zoster"], caption: "Shingles (zoster) depends on the case. Disseminated zoster needs airborne and contact precautions. Localized zoster in an immunocompromised client needs airborne and contact precautions until dissemination is ruled out. Localized zoster in an immunocompetent client needs standard precautions, with the lesions covered.",
+      narration: "Shingles, or zoster, depends on the case. Disseminated zoster needs airborne and contact precautions together. Localized zoster in an immunocompromised client also needs airborne and contact precautions, until dissemination is ruled out. Localized zoster in an immunocompetent client needs standard precautions, with the lesions covered." },
     { key: "transport", desc: STEP_DESC["transport"], focus: ["transport"], caption: "If a client on droplet or airborne precautions must leave the room, the client wears a surgical mask if tolerated, and chickenpox or zoster lesions are covered; before leaving, staff remove used gown and gloves and clean their hands, using clean PPE for later handling if needed; escort respiratory protection follows the pathogen guidance and facility policy. Chickenpox needs airborne and contact precautions together.",
       narration: "If a client on droplet or airborne precautions has to leave the room, the client wears a surgical mask if they can tolerate it, and any chickenpox or zoster lesions are covered. Before transport, staff take off a used gown and gloves and clean their hands, and put on clean protection later if it is needed. Whether the escort wears a respirator follows the guidance for that infection and facility policy. And remember, chickenpox needs airborne and contact precautions together." },
   ],
