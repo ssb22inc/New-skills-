@@ -9,7 +9,7 @@ function trackFreePassClick(location) {
 export default function HeroSection({ children, freePassHref = "/app/sign-up" }) {
   return (
     <div>
-      <div className="land-eyebrow">Built by a working hospital RN • Cardiac / Neuro / Ortho</div>
+      <div className="land-eyebrow">Built by a working hospital RN</div>
       <h1>Walk into the NCLEX-RN ready—not just hoping.</h1>
       <p className="land-lead">
         Get a daily adaptive study plan, tougher-than-test-day rationales, and

@@ -15,7 +15,8 @@ describe("homepage hero and metadata", () => {
     expect(landing).toContain("Start Your 7-Day Free Pass");
     expect(landing).toContain("Try 20 Free Questions");
     expect(landing).toContain('href="/free-nclex-practice-test/"');
-    expect(landing).toContain("working hospital RN");
+    expect(landing).toContain("Built by a working hospital RN");
+    expect(landing).not.toContain("Cardiac / Neuro / Ortho");
     expect(landing).toContain("land-purpose");
     expect(landing).toContain("Why PulseRN");
     expect(landing).toContain('href="/how-it-works/"');
@@ -28,6 +29,8 @@ describe("homepage hero and metadata", () => {
     expect(html).toContain('property="og:title" content="Walk into the NCLEX-RN ready—not just hoping."');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('name="twitter:title" content="PulseRN – Adaptive NCLEX-RN Prep"');
+    expect(html).toContain("Built by a working hospital RN");
+    expect(html).not.toContain("Cardiac / Neuro / Ortho");
     const description = html.match(/<meta name="description" content="([^"]+)"/)[1];
     expect(description.length).toBeLessThanOrEqual(150);
   });
