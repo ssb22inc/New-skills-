@@ -219,6 +219,7 @@ describe("POST /api/leads", () => {
     const res = await call("POST", { body: { email: "ok@example.com", score: 99, total: 20 } });
     expect(res.code).toBe(400);
     expect((await db.from("leads").select()).data).toEqual([]);
+    expect((await db.from("lead_attempts").select()).data).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
 
