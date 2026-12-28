@@ -1,0 +1,253 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "9ea1e724b7988d5c13e4ad2ecb2ab6f7c8a112c7",
+    "head": "8d5a37bb88fe51d45387997c6fa2bdcdc4431f5b",
+    "pr": "204"
+  },
+  "reviewedAt": "2026-12-28T09:02:47.590Z",
+  "filesReviewed": [
+    "pulsern/.env.local.example",
+    "pulsern/.gitignore",
+    "pulsern/api/_supabase-admin.js",
+    "pulsern/api/leads.js",
+    "pulsern/index.html",
+    "pulsern/ops/build-public-pages.mjs",
+    "pulsern/ops/seo-crawl.mjs",
+    "pulsern/ops/seo-guardian.mjs",
+    "pulsern/ops/seo-indexnow.mjs",
+    "pulsern/ops/write-admin-config.mjs",
+    "pulsern/public/admin/index.html",
+    "pulsern/public/free-nclex-practice-test/index.html",
+    "pulsern/public/free-test-upsell.js",
+    "pulsern/public/robots.txt",
+    "pulsern/src/HeroSection.jsx",
+    "pulsern/src/landing.jsx",
+    "pulsern/supabase/migrations/20261227_create_leads.sql",
+    "pulsern/tests/helpers/fake-supabase.js",
+    "pulsern/tests/leads-api.test.js",
+    "pulsern/tests/leads-pages.test.js",
+    "pulsern/tests/owner-page.test.js",
+    "pulsern/tests/tutor-migration.test.js",
+    "pulsern/tests/vercel-functions.test.js",
+    "pulsern/vercel.json"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "A signed-in non-admin user (any student account) can call GET /api/leads. The handler checks the email against ADMIN_EMAILS, but the Supabase auth token is validated with the service-role client. If the token is valid for any user, the email check is the only gate. That part is correct. However, the admin page itself is a static public file at /admin/index.html. The page is noindex but not auth-protected at the edge; the browser-side gate only hides the UI. The data endpoint is the real gate and it does check ADMIN_EMAILS. The more concrete flaw: ADMIN_EMAILS is read from process.env.ADMIN_EMAILS, and the .env.local.example ships ADMIN_EMAILS=ssb23inc@gmail.com. If that value is deployed as-is, the owner's personal Gmail becomes the only admin, and any Supabase account with that email (or an attacker who can create/verify that email) gets the leads list. This is a configuration footgun, not a code bypass.",
+      "file": "pulsern/.env.local.example",
+      "fix": "Do not ship a real admin email in the example. Use a placeholder like your_admin_email@example.com and document that ADMIN_EMAILS must be set explicitly in Vercel.",
+      "line": 12,
+      "problem": "The example env file commits a real personal email as the admin allowlist value, so a copy-paste deploy grants that Gmail address access to the leads list.",
+      "severity": "major",
+      "title": "Real admin email shipped in env example"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "POST /api/leads is open and rate-limited only by in-memory Maps. On Vercel serverless, each function instance has its own Map, and instances are ephemeral. An attacker can send unlimited requests by rotating IPs or simply waiting for new instances, and the email rate limit is per-instance too. The endpoint writes to Supabase and sends email via Resend for each new email. This is an abuse vector for spam and cost, not a data leak.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Use a durable rate limit (e.g., Supabase table or Vercel KV) or at least document the limitation. Consider requiring a turnstile/captcha for the public POST.",
+      "line": 20,
+      "problem": "Rate limiting is in-memory only and resets per serverless instance, so the public email-sending endpoint can be abused at scale.",
+      "severity": "major",
+      "title": "In-memory rate limit is ineffective on serverless"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The admin GET endpoint uses sb.auth.getUser(token) with the service-role client. The service-role client's getUser may not validate the user's JWT the same way as the anon client; it can return a user for any token that is a valid Supabase JWT. The token is then checked against ADMIN_EMAILS. This is fine for authorization, but the token is not scoped to the admin page. A more serious issue: the admin page loads /admin/config.js which is generated from VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. The anon key is public by design, so that is not a leak. However, the admin page also loads the Supabase UMD from a third-party CDN. If that CDN is compromised, the attacker can steal the admin's Supabase session token. This is a supply-chain risk, not a direct code flaw.",
+      "file": "pulsern/public/admin/index.html",
+      "fix": "Vendor the Supabase client or use the same bundled client as the rest of the app. Avoid loading admin authentication code from a third-party CDN.",
+      "line": 10,
+      "problem": "Admin page loads Supabase client from a third-party CDN, creating a supply-chain risk for admin session tokens.",
+      "severity": "major",
+      "title": "Admin page loads Supabase from third-party CDN"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The leads table migration enables RLS but creates no policies. The comment says access is only via service role. That is correct for the API, but the admin page uses the anon client to sign in and then calls /api/leads with the user's access token. The API uses the service-role client to validate the token and read the table. This works, but the admin page's anon client can also be used by any visitor to attempt direct Supabase queries. RLS with no policies blocks anon/authenticated reads, so that is safe. The issue is that the admin page's sign-in uses the anon client, and the user's email is checked against ADMIN_EMAILS. If an attacker can create a Supabase account with an email that matches ADMIN_EMAILS (e.g., by using a plus alias or case variation), they could gain access. The email comparison lowercases but does not strip plus aliases. Gmail ignores dots and plus suffixes, so owner@gmail.com and owner+anything@gmail.com are the same mailbox but different strings. The allowlist check would not match the plus alias, so that is not a bypass. The real risk is if ADMIN_EMAILS contains a typo or a personal email that an attacker can register.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Use a more robust admin check, such as a Supabase role or a dedicated admin table, rather than a string email allowlist.",
+      "line": 190,
+      "problem": "Admin authorization relies on a string email allowlist, which is fragile and can be bypassed if an attacker can register a matching email.",
+      "severity": "major",
+      "title": "Admin authorization via email allowlist is fragile"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The POST handler accepts a 'company' field as a honeypot. If the field is non-empty, it returns 200 OK without writing anything. This is a bot trap, but it also means a legitimate user who accidentally fills a hidden company field (if the field is ever added to the form) will get a false success. The current form does not include a company field, so this is not exploitable by normal users. However, the honeypot is not hidden in the HTML; it is only checked server-side. An attacker can simply omit it. This is not a vulnerability, just a weak bot mitigation.",
+      "file": "pulsern/api/leads.js",
+      "fix": "If the honeypot is intended, add a hidden field to the form and document it. Otherwise remove the dead code.",
+      "line": 88,
+      "problem": "Honeypot field is not present in the client form, so it provides no bot protection and is dead code.",
+      "severity": "minor",
+      "title": "Honeypot field is not in the client form"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The email HTML is built with template literals and includes escaped values for score and missed categories. The email address itself is not escaped, but it is placed in the 'to' field of the Resend API call, not in the HTML body. The focusList is escaped with escapeHtml, so missed categories are safe. The scoreLine is escaped. The fromAddress is from env and not escaped, but it is a server-side value. This is safe.",
+      "file": "pulsern/api/leads.js",
+      "fix": "No fix needed.",
+      "line": 150,
+      "problem": "Email HTML is properly escaped for user-controlled values.",
+      "severity": "minor",
+      "title": "Email HTML escaping is correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The GET /api/leads handler uses Promise.all to run three queries. The count queries use head: true and count: 'exact'. The fake Supabase helper's head count returns all.length, which is correct. The real Supabase client with head: true and count: 'exact' returns the count in the count property. This is correct. However, the recentResult query uses .gte('created_at', sevenDaysAgo) where sevenDaysAgo is an ISO string. The leads table created_at is timestamptz. The comparison works. The fallback recentLeads uses lead.created_at >= sevenDaysAgo, which is a string comparison. ISO strings compare lexicographically, which works for same-format timestamps. This is correct.",
+      "file": "pulsern/api/leads.js",
+      "fix": "No fix needed.",
+      "line": 210,
+      "problem": "Date comparison logic is correct.",
+      "severity": "minor",
+      "title": "Date comparison logic is correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The admin page's inline script uses const cfg = window.PULSERN_PUBLIC_CONFIG || {}; and then const sb = window.supabase && cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;. If the config.js file is missing (e.g., build did not run writeAdminConfig), the page will show 'Admin sign-in is not configured.' This is a graceful failure. However, the page is served as a static file from public/admin/index.html. The config.js is generated at build time and written to public/admin/config.js. The .gitignore ignores public/admin/config.js. If the build process does not run writeAdminConfig (e.g., in a local dev server without env vars), the page will be broken. This is a deployment issue, not a code flaw.",
+      "file": "pulsern/public/admin/index.html",
+      "fix": "Ensure the build process always generates config.js or provide a fallback error message.",
+      "line": 60,
+      "problem": "Admin page depends on a generated config file that may be missing in some environments.",
+      "severity": "minor",
+      "title": "Admin page depends on generated config file"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The free-test-upsell.js script uses root.querySelector('[data-show-upsell]')?.addEventListener('click', renderCard); but the HTML does not contain any element with data-show-upsell. This is dead code. The card is shown by default because renderCard() is called at the end. This is not a bug, just dead code.",
+      "file": "pulsern/public/free-test-upsell.js",
+      "fix": "Remove the dead event listener or add the corresponding element.",
+      "line": 48,
+      "problem": "Dead event listener for a non-existent element.",
+      "severity": "minor",
+      "title": "Dead event listener in free-test-upsell.js"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The HeroSection component includes a comment: 'The zip eyebrow also names Cardiac / Neuro / Ortho; flag before merge.' This comment indicates the author was aware of a potential issue but did not resolve it. The eyebrow text 'Built by a working hospital RN • Cardiac / Neuro / Ortho' is a factual claim about the founder's experience. The about page and structured data say 'six years in cardiac, neurology and orthopedic nursing.' This is consistent. However, the comment suggests the copy was not reviewed. This is a minor process issue.",
+      "file": "pulsern/src/HeroSection.jsx",
+      "fix": "Remove the comment and ensure the copy is approved.",
+      "line": 10,
+      "problem": "Unresolved review comment in production code.",
+      "severity": "minor",
+      "title": "Unresolved review comment in HeroSection"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The landing page's HeroSection replaces the previous h1 'NCLEX-RN prep that brings back what you miss.' with 'Walk into the NCLEX-RN ready—not just hoping.' The index.html static fallback also changes to this. The FAQPage structured data in index.html still has the old FAQ answers, but the visible FAQ in landing.jsx is unchanged. The test homepage-faq.test.js is not shown in the diff, but the comment in index.html says the FAQPage must match the visible FAQ word for word. The visible FAQ in landing.jsx is unchanged, so the structured data should still match. This is fine.",
+      "file": "pulsern/index.html",
+      "fix": "No fix needed.",
+      "line": 1,
+      "problem": "FAQ structured data still matches visible FAQ.",
+      "severity": "minor",
+      "title": "FAQ structured data consistency"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The new HeroSection component uses a <div> wrapper instead of a <section> or <header>. The landing page's main landmark contains a <section class='land-container land-hero'> which contains a <div> with the hero content. This is semantically okay but the h1 is inside a div, not a section. The SEO audit checks for exactly one h1 and a main landmark. The h1 is present. This is fine.",
+      "file": "pulsern/src/HeroSection.jsx",
+      "fix": "No fix needed.",
+      "line": 1,
+      "problem": "Semantic structure is acceptable.",
+      "severity": "minor",
+      "title": "Semantic structure is acceptable"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The admin page's inline script uses sb.auth.getSession() to check for an existing session. If the user is signed in as a non-admin, the page will call loadLeads(), which will fetch /api/leads with the user's token. The API will return 404 for non-admin, and the page will show 'Page not found'. This is correct. However, the page does not sign out the user or provide a way to switch accounts. The user is stuck on the denied page unless they clear cookies. This is a UX issue.",
+      "file": "pulsern/public/admin/index.html",
+      "fix": "Add a sign-out button or link to the denied page.",
+      "line": 100,
+      "problem": "Non-admin users are stuck on the denied page without a sign-out option.",
+      "severity": "minor",
+      "title": "No sign-out option on admin denied page"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The POST /api/leads handler validates the score and total using asBoundedInt. The total is bounded to 1-20, and score is bounded to 0-total. If total is null and score is provided, the score is bounded to 0-20. This is correct. However, the client always sends total=20, so this is fine. The missedCategories are filtered against ALLOWED_CATEGORIES. The client sends 'NGN bow-tie' which is in the allowed set. This is correct.",
+      "file": "pulsern/api/leads.js",
+      "fix": "No fix needed.",
+      "line": 100,
+      "problem": "Input validation is correct.",
+      "severity": "minor",
+      "title": "Input validation is correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The Resend API key is read from process.env.RESEND_API_KEY. The resendRequest function uses the key in the Authorization header. The key is not logged. The error detail is sliced to 200 characters and stored in error.detail, but the error is not returned to the client. The client gets a generic error. This is correct.",
+      "file": "pulsern/api/leads.js",
+      "fix": "No fix needed.",
+      "line": 60,
+      "problem": "Secret handling is correct.",
+      "severity": "minor",
+      "title": "Secret handling is correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The admin page's config.js is generated from VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. These are public by design. The .env.local.example includes VITE_SUPABASE_URL=https://xlfdywudgamrnzjwtrtd.supabase.co and VITE_SUPABASE_ANON_KEY=your_anon_key_here. The URL is a real Supabase project URL. This is not a secret, but it reveals the project ID. This is acceptable for a public client.",
+      "file": "pulsern/.env.local.example",
+      "fix": "No fix needed.",
+      "line": 4,
+      "problem": "Public Supabase URL is not a secret.",
+      "severity": "minor",
+      "title": "Public Supabase URL is not a secret"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The leads table migration uses create table if not exists. If the table already exists with a different schema, the migration will not update it. This is a standard migration pattern. The migration also creates an index and enables RLS. This is correct.",
+      "file": "pulsern/supabase/migrations/20261227_create_leads.sql",
+      "fix": "No fix needed.",
+      "line": 1,
+      "problem": "Migration is idempotent and correct.",
+      "severity": "minor",
+      "title": "Migration is idempotent and correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The fake Supabase helper's upsert implementation does not handle the case where onConflict is a string with multiple columns. The code splits on comma and trims. This is correct. However, the real Supabase upsert with onConflict: 'email' will update the existing row. The fake helper's upsert does Object.assign(existing, r), which merges the new values into the existing row. This is correct. The test for 'does not send another Day 1 email' uses a pre-existing lead with updated_at set to now. The handler checks recentlySent and returns 200 without calling fetch. The test expects fetch not to have been called. This is correct.",
+      "file": "pulsern/tests/helpers/fake-supabase.js",
+      "fix": "No fix needed.",
+      "line": 30,
+      "problem": "Fake Supabase upsert is correct.",
+      "severity": "minor",
+      "title": "Fake Supabase upsert is correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The test 'rejects an invalid email without writing a row or calling Resend' uses expect(db.from('leads').select()).toBeTruthy(); which is a meaningless assertion. It always passes because the query builder is truthy. This is a weak test, but it does not cause a false positive for the critical logic. The subsequent rows check is the real assertion.",
+      "file": "pulsern/tests/leads-api.test.js",
+      "fix": "Remove the meaningless assertion.",
+      "line": 60,
+      "problem": "Meaningless assertion in test.",
+      "severity": "minor",
+      "title": "Meaningless assertion in leads-api test"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The test 'merges the zip homepage title, description, OpenGraph, and Twitter tags' checks that the description length is <= 150. The new description is 'Walk into the NCLEX-RN ready—not just hoping. Adaptive study plans, tougher rationales, and NGN practice. 7-day free pass, no card.' This is 137 characters, so it passes. This is correct.",
+      "file": "pulsern/tests/leads-pages.test.js",
+      "fix": "No fix needed.",
+      "line": 30,
+      "problem": "Description length test is correct.",
+      "severity": "minor",
+      "title": "Description length test is correct"
+    }
+  ],
+  "usage": {
+    "promptTokens": 93621,
+    "completionTokens": 4225,
+    "reasoningTokens": 0,
+    "costUsd": 0.136717504
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The change adds a public lead-capture endpoint, an admin leads dashboard, and marketing copy changes. The most serious issues are in the admin authorization path and the public lead endpoint's abuse surface.",
+  "counts": {
+    "blocker": 0,
+    "major": 4,
+    "minor": 16
+  }
+}
