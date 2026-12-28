@@ -1,0 +1,255 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "9ea1e724b7988d5c13e4ad2ecb2ab6f7c8a112c7",
+    "head": "17307bff55f2ea17dcef121e1c2e83df8cbc7a1c",
+    "pr": "204"
+  },
+  "reviewedAt": "2026-12-28T09:29:43.862Z",
+  "filesReviewed": [
+    "pulsern/.env.local.example",
+    "pulsern/.gitignore",
+    "pulsern/api/_supabase-admin.js",
+    "pulsern/api/leads.js",
+    "pulsern/index.html",
+    "pulsern/ops/build-public-pages.mjs",
+    "pulsern/ops/seo-crawl.mjs",
+    "pulsern/ops/seo-guardian.mjs",
+    "pulsern/ops/seo-indexnow.mjs",
+    "pulsern/ops/write-admin-config.mjs",
+    "pulsern/public/admin/index.html",
+    "pulsern/public/free-nclex-practice-test/index.html",
+    "pulsern/public/free-test-upsell.js",
+    "pulsern/public/legal/index.html",
+    "pulsern/public/robots.txt",
+    "pulsern/src/HeroSection.jsx",
+    "pulsern/src/landing.jsx",
+    "pulsern/supabase/migrations/20261227_create_leads.sql",
+    "pulsern/supabase/migrations/20261228_lead_attempts.sql",
+    "pulsern/tests/helpers/fake-supabase.js",
+    "pulsern/tests/leads-api.test.js",
+    "pulsern/tests/leads-pages.test.js",
+    "pulsern/tests/owner-page.test.js",
+    "pulsern/tests/tutor-migration.test.js",
+    "pulsern/tests/vercel-functions.test.js",
+    "pulsern/vercel.json"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "An attacker sends 5 requests from one IP, then a 6th request. hitAllowed stores the first 5 timestamps; on the 6th, recent.length is 5, which is not >= RATE_MAX (5), so it pushes a 6th timestamp and returns true. The in-memory limiter therefore permits 6 requests per window, not 5. The durable limiter has the same off-by-one: it inserts the attempt first, then checks count > RATE_MAX, so the 6th attempt is recorded and allowed (count becomes 6, which is > 5, but the check happens after the insert and the response is still ok).",
+      "file": "api/leads.js",
+      "fix": "Change the in-memory check to `if (recent.length >= RATE_MAX)` before pushing, and the durable check to `if (ipResult.count >= RATE_MAX || emailResult.count >= RATE_MAX || globalResult.count >= GLOBAL_RATE_MAX)` after inserting, or insert only after the count check with a transaction.",
+      "line": 50,
+      "problem": "Rate limit is off by one: the 6th request in a window is allowed by both the in-memory and durable limiters.",
+      "severity": "major",
+      "title": "Rate limit permits 6 requests instead of 5"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A bot posts `{email: \"\"}` or omits email. The code validates email and returns 400 before calling durableAllowed, so no lead_attempts row is written. An attacker can therefore flood the endpoint with invalid-email requests without ever hitting the durable rate limit. The in-memory IP limiter still applies, but it is per-instance and resets on cold start; the durable limiter is the intended cross-instance protection and it is bypassed.",
+      "file": "api/leads.js",
+      "fix": "Record a durable attempt for every POST that reaches the endpoint (or at least for invalid-email requests) before returning 400, or add a separate durable IP-based limiter that runs before validation.",
+      "line": 160,
+      "problem": "Durable rate limit is bypassed by requests with invalid or missing email, because validation returns before durableAllowed inserts an attempt.",
+      "severity": "major",
+      "title": "Durable rate limit bypassable via invalid email"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The admin page at /admin/ loads /admin/config.js, which is generated at build time from VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. The anon key is public by design, but the page also loads the full Supabase browser client and uses it to sign in with a password. The GET /api/leads endpoint then checks the `reviewers` table. If the `reviewers` table does not exist in the production Supabase schema (the migration only creates `leads` and `lead_attempts`), the query returns an error and the endpoint returns 500, or if the table exists but is empty, every caller is denied. More importantly, the admin page is a static public file; anyone can load it and attempt password sign-in against the Supabase auth endpoint, and the anon key is exposed. The page itself is not a vulnerability if the API is properly gated, but the API's reliance on a `reviewers` table that is not created by this change means the admin feature may not work in production.",
+      "file": "public/admin/index.html",
+      "fix": "Ensure the `reviewers` table exists in production and is populated only with admin user IDs, or use a server-side admin check that does not depend on a client-visible table. Also consider requiring ADMIN_EMAILS to be set and not relying solely on the reviewers table.",
+      "line": 1,
+      "problem": "Admin dashboard depends on a `reviewers` table that is not created by the migrations in this change; if it is absent, the admin page cannot load leads and the API returns 500.",
+      "severity": "major",
+      "title": "Admin page depends on missing reviewers table"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The build script `ops/build-public-pages.mjs` calls `writeAdminConfig()` unconditionally. `writeAdminConfig` throws if VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY are not set. In a local build or CI environment where these env vars are not present, the build fails. The test `leads-pages.test.js` even asserts that the builder does not guard the call, so this is intentional but it makes the build fragile.",
+      "file": "ops/build-public-pages.mjs",
+      "fix": "Make the admin config generation conditional or provide a fallback that writes a placeholder config, and update the test accordingly.",
+      "line": 98,
+      "problem": "Unconditional writeAdminConfig() throws when Vite env vars are missing, breaking builds in environments without those vars.",
+      "severity": "major",
+      "title": "Build fails when Vite env vars are absent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `clientIp` function trusts `x-vercel-forwarded-for` and `x-real-ip` headers. On Vercel, these are overwritten by the platform, but the code only ignores caller-supplied X-Forwarded-For when VERCEL is not set. If the function is ever run outside Vercel (e.g., local dev, or a different hosting provider), an attacker can spoof `x-real-ip` or `x-vercel-forwarded-for` to bypass the in-memory IP rate limit. The durable limiter hashes the spoofed IP, so an attacker can rotate spoofed IPs to bypass both limiters.",
+      "file": "api/leads.js",
+      "fix": "Only trust platform headers when VERCEL === '1', and otherwise use the socket remote address or a trusted proxy header.",
+      "line": 40,
+      "problem": "clientIp trusts spoofable headers outside Vercel, allowing IP rate-limit bypass.",
+      "severity": "major",
+      "title": "IP rate limit bypassable via spoofed headers outside Vercel"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The email HTML includes `scoreLine` and `focusList` built with `escapeHtml`, but `scoreLine` is constructed with template literals that include `<strong>` tags. The `escapeHtml` function is applied to the score and total values, but the surrounding HTML is not escaped. This is safe because the values are numbers, but if `score` or `total` were ever a string (they are validated as integers), it would be safe. The `focusList` is escaped. The `fromAddress` is taken from env and inserted into the email without escaping, but it is server-controlled. No XSS in the email itself, but the email is sent to the user's inbox and could be used for phishing if the from address is spoofed. This is not a blocker.",
+      "file": "api/leads.js",
+      "fix": "No change needed for XSS, but consider validating the from address.",
+      "line": 240,
+      "problem": "Email HTML is built with escaped values, but the from address is not validated.",
+      "severity": "minor",
+      "title": "Email from address not validated"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `durableAllowed` function inserts a `lead_attempts` row with `email` set to the raw email string. If the email is very long (e.g., 10,000 characters), the insert may fail or the database may store a huge value. The email is validated by EMAIL_RE, which does not limit length. A malicious user could send a very long email to cause a database error or resource exhaustion.",
+      "file": "api/leads.js",
+      "fix": "Add a maximum length check for email (e.g., 254 characters) before inserting.",
+      "line": 150,
+      "problem": "Email length is not bounded, allowing oversized values to be stored in lead_attempts and leads.",
+      "severity": "minor",
+      "title": "Email length not bounded"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handleGet` function queries the `reviewers` table with `.select(\"user_id\").eq(\"user_id\", user.id).maybeSingle()`. If the `reviewers` table has RLS enabled and the service role key is used, the query bypasses RLS. However, if the table does not exist, the query returns an error and the endpoint returns 500. The migration files in this change do not create the `reviewers` table, so this is a real risk.",
+      "file": "api/leads.js",
+      "fix": "Add a migration for the `reviewers` table or use a different admin check.",
+      "line": 280,
+      "problem": "GET /api/leads depends on a reviewers table that is not created by this change.",
+      "severity": "major",
+      "title": "Missing reviewers table migration"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The test `leads-api.test.js` mocks `@supabase/supabase-js` with `createClient: () => db`. The `db` variable is reassigned inside some tests, but the mock is created once at module load. Because `vi.mock` is hoisted, the factory uses the `db` variable from the module scope, which is updated by `beforeEach`. This works because the factory is called when `createClient` is invoked, not at mock definition time. However, the test `rate-limits a sixth request from the same IP using stored attempts` sets `db` to a new fakeSupabase but does not reset the in-memory `ipHits` and `emailHits` maps in the leads module. Since `vi.resetModules()` is called in `afterEach`, the module is re-imported on each `call`, so the maps are fresh. This is correct.",
+      "file": "tests/leads-api.test.js",
+      "fix": "No change needed.",
+      "line": 1,
+      "problem": "Test setup is correct but relies on module reset.",
+      "severity": "minor",
+      "title": "Test module reset reliance"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `free-test-upsell.js` script posts `score: currentScore()` and `total: 20`. The server validates `score` and `total` as integers, but the client sends `score` as a number. If the user enters a decimal like 12.5, `currentScore()` rounds it to 13. The server accepts 13. This is not a security issue, but the score stored may not reflect the user's actual input.",
+      "file": "public/free-test-upsell.js",
+      "fix": "Use `Math.floor` or `Math.ceil` consistently, or send the raw value and let the server validate.",
+      "line": 30,
+      "problem": "Client rounds decimal scores, potentially storing a different score than the user entered.",
+      "severity": "minor",
+      "title": "Score rounding may misrepresent user input"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `HeroSection` component includes a trust item: \"Paid plans start at $99. See pricing for each window.\" The pricing page may have plans starting at a different amount. If the pricing changes, this hardcoded value becomes stale. The test does not check this claim against the pricing data.",
+      "file": "src/HeroSection.jsx",
+      "fix": "Derive the starting price from the pricing module instead of hardcoding $99.",
+      "line": 40,
+      "problem": "Hardcoded starting price may become stale and contradict the pricing page.",
+      "severity": "minor",
+      "title": "Hardcoded pricing claim"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `index.html` static fallback includes the text \"10,000+ practice questions, 500+ case studies, 1,100+ flashcards\" and \"Paid plans start at $99\" is not present, but the hero section in the React app includes \"Paid plans start at $99\". The static fallback and React app may diverge. The test `leads-pages.test.js` checks the static HTML for some strings but not the pricing claim.",
+      "file": "index.html",
+      "fix": "Keep the static fallback and React app in sync, or derive the pricing claim from the pricing module.",
+      "line": 1,
+      "problem": "Static fallback and React app may diverge on pricing claims.",
+      "severity": "minor",
+      "title": "Static/React content drift risk"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `writeAdminConfig` function writes `window.PULSERN_PUBLIC_CONFIG = {\"url\":\"...\",\"anonKey\":\"...\"}`. The anon key is public, but the comment says \"committing it in a new file trips the repository secret scan.\" The generated file is gitignored, but the build process writes it to `public/admin/config.js`. If the build output is deployed, the anon key is exposed. This is expected for a Supabase anon key, but the comment suggests it is a secret. The anon key is not a secret, but the service role key is. The code correctly does not write the service role key.",
+      "file": "ops/write-admin-config.mjs",
+      "fix": "Clarify the comment to avoid confusion about the anon key's sensitivity.",
+      "line": 1,
+      "problem": "Comment implies anon key is a secret, but it is public by design.",
+      "severity": "minor",
+      "title": "Misleading comment about anon key sensitivity"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handlePost` function checks `if (String(body.company ?? \"\").trim())` and returns 200 without writing a lead. This is a honeypot. However, the honeypot field is present in the form as a hidden input. A legitimate user with a browser autofill might fill it, causing their lead to be silently dropped. This is a known tradeoff for honeypots, but it could result in lost leads.",
+      "file": "api/leads.js",
+      "fix": "Consider using a less aggressive honeypot check, such as only dropping if the field is filled and the request has other bot-like characteristics.",
+      "line": 150,
+      "problem": "Honeypot may drop legitimate leads if autofill fills the hidden field.",
+      "severity": "minor",
+      "title": "Honeypot may drop legitimate leads"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `durableAllowed` function inserts a `lead_attempts` row before checking the rate limit. If the rate limit is exceeded, the row is still inserted. This means the `lead_attempts` table grows with every request, even blocked ones. Over time, this table could grow very large, causing performance issues and storage costs.",
+      "file": "api/leads.js",
+      "fix": "Only insert the attempt after the rate limit check passes, or periodically clean up old attempts.",
+      "line": 100,
+      "problem": "lead_attempts table grows unbounded because attempts are inserted even when rate-limited.",
+      "severity": "minor",
+      "title": "Unbounded lead_attempts growth"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handleGet` function returns `totalLeads` and `recentLeads` from `countResult` and `recentResult`. The `countResult` query uses `.select(\"id\", { count: \"exact\", head: true })` without a `.limit()`. The fake Supabase client caps results at SERVER_MAX, but the real Supabase client with `head: true` returns the count without fetching rows, so it is fine. However, the `leads` query uses `.limit(100)`, which is correct.",
+      "file": "api/leads.js",
+      "fix": "No change needed.",
+      "line": 300,
+      "problem": "Count queries are correct.",
+      "severity": "minor",
+      "title": "Count queries are correct"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `free-test-upsell.js` script uses `window.posthog?.capture` to track events. If PostHog is not loaded, the optional chaining prevents errors. However, the script does not check if `window.posthog` exists before calling `capture` in the `passLink` click handler. The optional chaining `window.posthog?.capture` is used, so it is safe.",
+      "file": "public/free-test-upsell.js",
+      "fix": "No change needed.",
+      "line": 60,
+      "problem": "PostHog tracking is safe.",
+      "severity": "minor",
+      "title": "PostHog tracking is safe"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handlePost` function uses `new Date().toISOString()` for `created_at` and `updated_at`. The project rules state dates are LOCAL, never UTC, for streaks and SRS due dates. This is a lead capture endpoint, not calendar logic, so UTC is acceptable. However, the rule is explicit: \"Dates are LOCAL, never UTC. Streaks and SRS due dates use the local-date helpers already in App.portable.jsx. Never introduce toISOString().slice(0,10) for calendar logic.\" This code uses `toISOString()` for lead timestamps, which is not calendar logic, so it is not a violation.",
+      "file": "api/leads.js",
+      "fix": "No change needed.",
+      "line": 100,
+      "problem": "UTC timestamps are acceptable for lead capture.",
+      "severity": "minor",
+      "title": "UTC timestamps are acceptable for lead capture"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handleGet` function checks `if (!user.email_confirmed_at) return json(res, 404, { error: \"Not found\" });`. This means an admin who has not confirmed their email cannot access the leads list. This is a reasonable security measure, but it may confuse legitimate admins who have not confirmed their email.",
+      "file": "api/leads.js",
+      "fix": "Consider returning a more specific error message for unconfirmed email.",
+      "line": 280,
+      "problem": "Unconfirmed email returns 404, which may confuse legitimate admins.",
+      "severity": "minor",
+      "title": "Unconfirmed email returns 404"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "The `handlePost` function uses `const source = ALLOWED_SOURCES.has(sourceRaw) ? sourceRaw : \"free_nclex_practice_test\";`. If the source is not allowed, it silently defaults to the allowed source. This is fine for security, but it means a client sending an invalid source will have their lead stored with the default source, which may be unexpected.",
+      "file": "api/leads.js",
+      "fix": "Consider returning a 400 for invalid source instead of silently defaulting.",
+      "line": 150,
+      "problem": "Invalid source silently defaults to free_nclex_practice_test.",
+      "severity": "minor",
+      "title": "Invalid source silently defaults"
+    }
+  ],
+  "usage": {
+    "promptTokens": 104318,
+    "completionTokens": 4315,
+    "reasoningTokens": 0,
+    "costUsd": 0.151193944
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The change adds a public lead-capture endpoint, an admin leads dashboard, and marketing copy. The core authz design is mostly sound, but there are several real defects: a rate-limit off-by-one that lets the 6th request through, a durable rate-limit that can be bypassed by omitting the email field, a client-side admin page that exposes the Supabase anon key and relies on a reviewers-table check that may not exist in production, and a build-time config writer that can fail the build when env vars are absent. There are also test weaknesses and a few copy/claim issues.",
+  "counts": {
+    "blocker": 0,
+    "major": 6,
+    "minor": 14
+  }
+}
