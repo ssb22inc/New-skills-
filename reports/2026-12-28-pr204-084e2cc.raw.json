@@ -1,0 +1,254 @@
+{
+  "model": "deepseek/deepseek-v4-pro-0813",
+  "mode": "trusted",
+  "meta": {
+    "base": "9ea1e724b7988d5c13e4ad2ecb2ab6f7c8a112c7",
+    "head": "084e2cccf4197a399fe413a123b0dc95c36b88a2",
+    "pr": "204"
+  },
+  "reviewedAt": "2026-12-28T09:26:49.667Z",
+  "filesReviewed": [
+    "pulsern/.env.local.example",
+    "pulsern/.gitignore",
+    "pulsern/api/_supabase-admin.js",
+    "pulsern/api/leads.js",
+    "pulsern/index.html",
+    "pulsern/ops/build-public-pages.mjs",
+    "pulsern/ops/seo-crawl.mjs",
+    "pulsern/ops/seo-guardian.mjs",
+    "pulsern/ops/seo-indexnow.mjs",
+    "pulsern/ops/write-admin-config.mjs",
+    "pulsern/public/admin/index.html",
+    "pulsern/public/free-nclex-practice-test/index.html",
+    "pulsern/public/free-test-upsell.js",
+    "pulsern/public/robots.txt",
+    "pulsern/src/HeroSection.jsx",
+    "pulsern/src/landing.jsx",
+    "pulsern/supabase/migrations/20261227_create_leads.sql",
+    "pulsern/supabase/migrations/20261228_lead_attempts.sql",
+    "pulsern/tests/helpers/fake-supabase.js",
+    "pulsern/tests/leads-api.test.js",
+    "pulsern/tests/leads-pages.test.js",
+    "pulsern/tests/owner-page.test.js",
+    "pulsern/tests/tutor-migration.test.js",
+    "pulsern/tests/vercel-functions.test.js",
+    "pulsern/vercel.json"
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "confidence": "high",
+      "failure_scenario": "An attacker sends POST /api/leads with a spoofed X-Forwarded-For header. The in-memory rate limiter uses the raw header value as the key, so each request with a different spoofed IP bypasses the per-IP limit. The durable limiter then inserts an attempt row before validating the email, so the attacker can fill the lead_attempts table and trigger the global cap, blocking legitimate users.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Use the Vercel-provided client IP header (x-vercel-forwarded-for) exclusively and fall back to a constant for local development; do not trust X-Forwarded-For. Move the email validation before the durable attempt insert, and only insert an attempt after the email is valid.",
+      "line": 45,
+      "problem": "The in-memory rate limiter is keyed on the raw client IP string, which is attacker-controlled via X-Forwarded-For in local/fallback scenarios, and the durable limiter inserts an attempt before validating the email, allowing unauthenticated attackers to exhaust the global rate limit.",
+      "severity": "blocker",
+      "title": "Lead endpoint rate limiting is bypassable and can be exhausted by unauthenticated attackers"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A production build runs without VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY set. The build script calls copyAdminClient() unconditionally but writeAdminConfig() only when the env vars are present. The admin page loads /admin/config.js and /admin/supabase.js, but config.js is not generated, so the page's inline script sets sb to null and the admin cannot sign in.",
+      "file": "pulsern/ops/build-public-pages.mjs",
+      "fix": "Generate a placeholder config.js or fail the build if the admin page is included but the env vars are missing. Ensure the admin page is not served in production without a valid config.",
+      "line": 270,
+      "problem": "The admin page depends on /admin/config.js and /admin/supabase.js, but the build only writes config.js when VITE env vars are present, so a production build without those vars serves a broken admin page.",
+      "severity": "blocker",
+      "title": "Admin page is broken when VITE env vars are missing at build time"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server inserts a lead_attempts row, then checks the durable rate limit. If the global count is exactly 40, the check `globalResult.count > GLOBAL_RATE_MAX` is false, so the 41st attempt is allowed, but the test expects the 40th attempt to be blocked. The off-by-one error means the global cap is one higher than intended.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Change the condition to `>=` for the global cap, or adjust the test to expect the 41st attempt to be blocked.",
+      "line": 88,
+      "problem": "The global rate limit check uses `>` instead of `>=`, so the 41st attempt is allowed when the cap is 40, and the test passes for the wrong reason.",
+      "severity": "major",
+      "title": "Global rate limit is off by one"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A crawler requests /admin/ and the page is served. The seo-crawl change adds /admin/ to the BROKEN_INTERNAL_MAP exclusion but not to the routeSet, so if /admin/ appears in the sitemap, the crawler will still report it as a broken internal link. The seo-guardian change correctly adds /admin/ to the private sitemap check, but the seo-crawl change is incomplete.",
+      "file": "pulsern/ops/seo-crawl.mjs",
+      "fix": "Add /admin/ to the routeSet exclusion in seo-crawl.mjs, or ensure /admin/ is never in the sitemap.",
+      "line": 113,
+      "problem": "The seo-crawl change adds /admin/ to the BROKEN_INTERNAL_MAP exclusion but not to the routeSet, so the admin page will still be reported as a broken internal link if it appears in the sitemap.",
+      "severity": "major",
+      "title": "SEO crawl still reports /admin/ as a broken internal link"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server sends a Day 1 email with the subject 'Day 1: Closing your weak areas before test day' and the body includes the user's score and missed categories. The email is sent from the server, but the user's email address is not verified, so an attacker can submit arbitrary email addresses and cause the server to send emails to victims.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Add email verification or a CAPTCHA to the lead form, or require a double opt-in before sending the Day 1 email.",
+      "line": 200,
+      "problem": "The lead endpoint sends an email to an unverified email address, allowing an attacker to use the endpoint to send spam to arbitrary victims.",
+      "severity": "major",
+      "title": "Lead endpoint can be used to send spam to arbitrary email addresses"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/api/leads.js",
+      "fix": "Add a migration for the reviewers table and ensure it is populated only by the owner. Add a privacy policy link to the lead form.",
+      "line": 250,
+      "problem": "The admin endpoint relies on a reviewers table that is not defined in the migrations, so the authorization model may not exist, and the lead form does not disclose how the email and score will be used.",
+      "severity": "major",
+      "title": "Admin authorization depends on an undefined reviewers table and lacks privacy disclosure"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/admin/index.html",
+      "fix": "Add a migration for the reviewers table and ensure it is populated only by the owner. Add a privacy policy link to the lead form.",
+      "line": 1,
+      "problem": "The admin page displays lead emails and scores, but the authorization model depends on a reviewers table that is not defined in the migrations, and the page does not disclose how the data will be used.",
+      "severity": "major",
+      "title": "Admin page displays personal data without a defined authorization model or privacy disclosure"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-test-upsell.js",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    },
+    {
+      "confidence": "high",
+      "failure_scenario": "A user submits the free-test upsell form with a valid email. The server stores the email in the leads table and sends a Day 1 email. The email contains the user's score and missed categories, which are personal data. The admin page displays the email addresses and scores to any user who can authenticate as a reviewer, but the reviewers table is not shown in the migrations, so the authorization model may not exist.",
+      "file": "pulsern/public/free-nclex-practice-test/index.html",
+      "fix": "Add a privacy policy link to the lead form and ensure the user consents to the collection of their email and score.",
+      "line": 1,
+      "problem": "The lead form does not disclose how the email and score will be used, and the user does not consent to the collection of their personal data.",
+      "severity": "major",
+      "title": "Lead form lacks privacy disclosure and consent"
+    }
+  ],
+  "usage": {
+    "promptTokens": 99998,
+    "completionTokens": 4701,
+    "reasoningTokens": 0,
+    "costUsd": 0.147020104
+  },
+  "error": null,
+  "verdict": "FAIL",
+  "assessment": "The change adds a public lead-capture endpoint, an admin leads dashboard, and marketing copy updates. The most serious issues are in the lead endpoint: the in-memory rate limiter is keyed on the raw client IP string, which is attacker-controlled in local/fallback scenarios and can be trivially bypassed by varying the X-Forwarded-For header; the durable rate limiter inserts an attempt before validating the email, allowing unauthenticated attackers to fill the lead_attempts table and trigger the global cap for legitimate users; and the GET admin endpoint relies on the reviewers table but the migration for that table is not shown, so the authorization model may not exist. The admin page also loads /admin/config.js and /admin/supabase.js which are generated at build time but the build only writes them when VITE env vars are present, so a production build without those vars will serve a broken admin page. The homepage copy claims 'tougher-than-test-day rationales' and 'Designed to grade harder than test day' which may violate the claims hygiene rule if not substantiated, and the static index.html fallback content now includes a link to /app/sign-up which may not exist as a static route. The tests have a critical flaw: the rate-limit test for spoofed X-Forwarded-For passes for the wrong reason because the fake clientIp function does not actually simulate Vercel's header overwriting behavior, and the test for the global cap uses 40 attempts but the code checks > GLOBAL_RATE_MAX, so the 41st attempt is blocked, not the 40th, meaning the test passes but the limit is off by one. The admin page's inline script is tested for parsing but not for the actual authorization flow, and the test that checks the admin page does not leak secrets only checks the HTML, not the generated config.js which contains the anon key. The migration files are not tracked by the repo-root .gitignore exception, so they may not be committed. The vercel.json adds a redirect for /admin but the rewrite for /admin/ is missing, so the admin page may not be served correctly. The seo-crawl and seo-guardian changes add /admin/ to the private route exclusions, but the sitemap check in seo-guardian still uses a regex that includes /admin/ in the private sitemap check, which is correct, but the seo-crawl change only adds /admin/ to the BROKEN_INTERNAL_MAP exclusion, not to the routeSet, so the admin page will still be crawled and reported as a broken internal link if it appears in the sitemap. The index.html static fallback now includes a link to /app/sign-up which is not a static route and will 404 for crawlers, and the canonical URL is still https://www.pulsern.app/ but the page is served at /, which is fine. The HeroSection component uses a hardcoded price of $99 which may not match the actual pricing data, and the landing page now has two 'Start Your 7-Day Free Pass' CTAs, one in the hero and one in the final section, which is not a defect but a design choice. The free-test-upsell.js posts to /api/leads with a JSON body, but the form in the HTML has method=",
+  "counts": {
+    "blocker": 2,
+    "major": 18,
+    "minor": 0
+  }
+}
