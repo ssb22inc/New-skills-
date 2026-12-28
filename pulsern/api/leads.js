@@ -48,7 +48,7 @@ function clientIp(req) {
   const platformIp = headerValue(req, "x-vercel-forwarded-for") || headerValue(req, "x-real-ip");
   if (platformIp) return platformIp;
   if (process.env.VERCEL === "1") return "unknown";
-  return headerValue(req, "x-forwarded-for") || "unknown";
+  return req?.socket?.remoteAddress || headerValue(req, "x-forwarded-for") || "unknown";
 }
 
 function hashIp(ip) {
@@ -158,7 +158,7 @@ async function handlePost(req, res) {
     ? [...new Set(body.missedCategories.map((c) => String(c).trim()).filter((c) => ALLOWED_CATEGORIES.has(c)))].slice(0, 4)
     : [];
 
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
     return json(res, 400, { error: "Please enter a valid email address." });
   }
   if ((body.score != null && score == null) || (body.total != null && total == null) || (score != null && total != null && score > total)) {
@@ -269,6 +269,8 @@ async function handleGet(req, res) {
   if (error || !user?.id || !email) return json(res, 401, { error: "Sign in first" });
   if (!user.email_confirmed_at) return json(res, 404, { error: "Not found" });
 
+  /* public.reviewers is created by supabase/migrations/001_init.sql and is
+     the same owner gate used by /api/users and /api/health. */
   const { data: reviewer, error: reviewerError } = await sb
     .from("reviewers")
     .select("user_id")

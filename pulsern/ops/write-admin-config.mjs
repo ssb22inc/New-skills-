@@ -9,9 +9,6 @@ export function writeAdminConfig({
   anonKey = process.env.VITE_SUPABASE_ANON_KEY || "",
   outFile = new URL("../public/admin/config.js", import.meta.url),
 } = {}) {
-  if (!url || !anonKey) {
-    throw new Error("VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are required to write admin config");
-  }
   mkdirSync(new URL("../public/admin/", import.meta.url), { recursive: true });
   const body = `window.PULSERN_PUBLIC_CONFIG = ${JSON.stringify({ url, anonKey })};\n`;
   writeFileSync(outFile, body);

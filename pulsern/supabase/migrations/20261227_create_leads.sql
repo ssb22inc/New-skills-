@@ -1,5 +1,6 @@
 -- Free-test lead capture. Run in the Supabase SQL editor if this
 -- migration has not been applied yet.
+-- Admin reads are gated by public.reviewers, created in 001_init.sql.
 create table if not exists public.leads (
   id uuid primary key default gen_random_uuid(),
   email text not null unique,

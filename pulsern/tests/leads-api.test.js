@@ -89,6 +89,31 @@ describe("POST /api/leads", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("allows five valid posts from one IP and blocks the sixth", async () => {
+    for (let i = 1; i <= 5; i += 1) {
+      const res = await call("POST", {
+        body: { email: `ok-${i}@example.com`, score: 10, total: 20 },
+        headers: { "x-forwarded-for": "203.0.113.8" },
+      });
+      expect(res.code).toBe(200);
+    }
+    const blocked = await call("POST", {
+      body: { email: "ok-6@example.com", score: 10, total: 20 },
+      headers: { "x-forwarded-for": "203.0.113.8" },
+    });
+    expect(blocked.code).toBe(429);
+    expect((await db.from("leads").select()).data).toHaveLength(5);
+  });
+
+  it("rejects an oversized email before recording a durable attempt", async () => {
+    const res = await call("POST", {
+      body: { email: `${"a".repeat(250)}@example.com`, score: 10, total: 20 },
+    });
+    expect(res.code).toBe(400);
+    expect((await db.from("leads").select()).data).toEqual([]);
+    expect((await db.from("lead_attempts").select()).data).toEqual([]);
+  });
+
   it("rate-limits a sixth request from the same IP using stored attempts", async () => {
     const { createHash } = await import("node:crypto");
     const ipHash = createHash("sha256").update("203.0.113.9").digest("hex");

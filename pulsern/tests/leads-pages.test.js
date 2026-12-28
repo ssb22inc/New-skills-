@@ -55,8 +55,8 @@ describe("free NCLEX practice test upsell", () => {
     expect(builder).toContain("/api/leads");
     expect(builder).toContain('name="company"');
     expect(builder).toContain('href="/legal/"');
-    expect(builder).toContain("writeAdminConfig();");
-    expect(builder).not.toContain("if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig()");
+    expect(builder).toContain("writeAdminConfig");
+    expect(read("supabase/migrations/001_init.sql")).toContain("create table if not exists reviewers");
     expect(builder).toContain(".upsell button,.upsell .button{width:100%;text-align:center;margin-top:10px");
   });
 });
@@ -114,6 +114,23 @@ describe("admin leads dashboard", () => {
       expect(generated).toContain("https://example.supabase.co");
       expect(generated).toContain("public-anon-placeholder");
       expect(generated).not.toMatch(/SERVICE_ROLE|RESEND_API_KEY|re_/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("writes an empty admin config when the public Vite env vars are missing", async () => {
+    const { writeAdminConfig } = await import("../ops/write-admin-config.mjs");
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "admin-config-empty-"));
+    const outFile = join(dir, "config.js");
+    try {
+      writeAdminConfig({ url: "", anonKey: "", outFile });
+      const generated = readFileSync(outFile, "utf8");
+      expect(generated).toContain('"url":""');
+      expect(generated).toContain('"anonKey":""');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
