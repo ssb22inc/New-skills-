@@ -58,7 +58,8 @@ describe("admin leads dashboard", () => {
     expect(html).toMatch(/noindex/i);
     expect(html).toContain("/api/leads");
     expect(html).toContain("PulseRN Admin");
-    expect(html).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY/);
+    expect(html).toContain("/admin/config.js");
+    expect(html).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|sb_publishable_/);
   });
 
   it("is disallowed in robots.txt like the other private owner pages", () => {

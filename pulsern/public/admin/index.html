@@ -7,6 +7,7 @@
 <title>PulseRN Admin</title>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <script src="/attribution.js"></script>
+<script src="/admin/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root { --paper:#f4f8f6; --ink:#102f2a; --muted:#45615a; --line:#d7e5e0; --teal:#0e7c6b; --white:#fff; --bad:#b4341f; }
@@ -77,9 +78,8 @@
   </div>
 </main>
 <script>
-const SUPABASE_URL = "https://xlfdywudgamrnzjwtrtd.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_wH9FG2HgmC9hrvqNO4hZiQ_eJi86SUd";
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const cfg = window.PULSERN_PUBLIC_CONFIG || {};
+const sb = cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
 function show(id) {
@@ -91,6 +91,11 @@ function show(id) {
 async function loadLeads() {
   const err = document.getElementById("loaderr");
   err.textContent = "";
+  if (!sb) {
+    show("auth");
+    document.getElementById("autherr").textContent = "Admin sign-in is not configured.";
+    return;
+  }
   const { data: { session } } = await sb.auth.getSession();
   if (!session?.access_token) { show("auth"); return; }
   const response = await fetch("/api/leads", {
@@ -124,6 +129,7 @@ async function loadLeads() {
 async function signIn() {
   const err = document.getElementById("autherr");
   err.textContent = "";
+  if (!sb) { err.textContent = "Admin sign-in is not configured."; return; }
   const { error } = await sb.auth.signInWithPassword({
     email: document.getElementById("email").value,
     password: document.getElementById("pw").value,
@@ -133,9 +139,11 @@ async function signIn() {
 }
 
 document.getElementById("signInBtn").addEventListener("click", signIn);
-sb.auth.getSession().then(({ data }) => {
-  if (data.session) loadLeads();
-});
+if (sb) {
+  sb.auth.getSession().then(({ data }) => {
+    if (data.session) loadLeads();
+  });
+}
 </script>
 </body>
 </html>

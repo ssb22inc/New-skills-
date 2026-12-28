@@ -15,3 +15,6 @@ reports/*
 
 # repo-root .gitignore excludes *.sql; migrations must be tracked
 !supabase/migrations/*.sql
+
+# Generated at build time from the public Vite env vars. Do not commit.
+public/admin/config.js
