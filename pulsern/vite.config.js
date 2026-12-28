@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { injectSearchVerification } from "./ops/search-verification.mjs";
-import { writeAdminConfig } from "./ops/write-admin-config.mjs";
 
 function searchConsoleVerification() {
   return {
@@ -14,20 +13,8 @@ function searchConsoleVerification() {
   };
 }
 
-function adminPublicConfig() {
-  return {
-    name: "pulsern-admin-public-config",
-    configureServer() {
-      if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
-    },
-    buildStart() {
-      if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
-    },
-  };
-}
-
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), searchConsoleVerification(), adminPublicConfig()],
+  plugins: [react(), searchConsoleVerification()],
   build: {
     rollupOptions: {
       input: {

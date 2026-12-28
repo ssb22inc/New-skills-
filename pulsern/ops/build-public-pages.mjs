@@ -7,6 +7,7 @@ import { PLANS, fmtUsd } from "../src/pricing.js";
 import { COMMERCIAL_PAGES, COMMERCIAL_SOURCES, commercialEvidence, relatedCommercial } from "./commercial-content.mjs";
 import { ATTRIBUTION_BOOT_TAG, writeAttributionBoot } from "./attribution-boot.mjs";
 import { personNode, AUTHOR_SENTENCE, LICENSE_LOOKUP_LABEL, displayDate } from "./author.mjs";
+import { writeAdminConfig } from "./write-admin-config.mjs";
 
 const SITE = "https://www.pulsern.app";
 const AUTHOR = `${SITE}/about/#sheldon-bennett-rn`;
@@ -262,5 +263,7 @@ writeFileSync("public/release.json", JSON.stringify({
   commitSha: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || "local-unbound",
   source: process.env.VERCEL_GIT_COMMIT_SHA ? "vercel" : process.env.GITHUB_SHA ? "github" : "local",
 }, null, 2) + "\n");
+
+if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
 
 console.log(`built ${pages.length} public product/trust pages and ${COMMERCIAL_PAGES.length} commercial-intent pages`);
