@@ -13,7 +13,7 @@ export function fakeSupabase(tables, { users = {}, unique = {}, defaults = {}, r
   const from = (table) => {
     const filters = [];
     let order = null, range = null, head = false, count = false;
-    let op = "select", payload = null;
+    let op = "select", payload = null, onConflict = null, limitN = null;
     const rowsOf = () => {
       let rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
       if (order) rows = [...rows].sort((a, b) => (a[order] > b[order] ? 1 : a[order] < b[order] ? -1 : 0));
@@ -21,9 +21,16 @@ export function fakeSupabase(tables, { users = {}, unique = {}, defaults = {}, r
     };
     const write = () => {
       tables[table] ??= [];
-      if (op === "insert") {
+      if (op === "insert" || op === "upsert") {
         const incoming = (Array.isArray(payload) ? payload : [payload]).map((r) => ({ ...(defaults[table]?.() ?? {}), ...r }));
         for (const r of incoming) {
+          const conflictCols = op === "upsert" && onConflict
+            ? String(onConflict).split(",").map((c) => c.trim()).filter(Boolean)
+            : null;
+          if (conflictCols?.length) {
+            const existing = tables[table].find((x) => conflictCols.every((c) => x[c] === r[c]));
+            if (existing) { Object.assign(existing, r); continue; }
+          }
           for (const cols of unique[table] ?? []) {
             if (tables[table].some((x) => cols.every((c) => x[c] === r[c]))) {
               return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
@@ -44,11 +51,14 @@ export function fakeSupabase(tables, { users = {}, unique = {}, defaults = {}, r
       calls.push({ table, ranged: !!range, head });
       if (head) return { data: null, count: all.length, error: null };
       const page = range ? all.slice(range[0], range[1] + 1) : all;
-      return { data: page.slice(0, SERVER_MAX), count: count ? all.length : null, error: null };
+      const capped = page.slice(0, limitN ?? SERVER_MAX);
+      return { data: capped, count: count ? all.length : null, error: null };
     };
     const b = {
       select(_cols, opts = {}) { head = !!opts.head; count = opts.count === "exact"; return b; },
       insert(rows) { op = "insert"; payload = rows; return b; },
+      upsert(rows, opts = {}) { op = "upsert"; payload = rows; onConflict = opts.onConflict ?? null; return b; },
+      limit(n) { limitN = n; return b; },
       update(patch) { op = "update"; payload = patch; return b; },
       delete() { op = "delete"; return b; },
       eq(k, v) { filters.push((r) => r[k] === v); return b; },

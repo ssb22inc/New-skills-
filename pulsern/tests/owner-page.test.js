@@ -14,7 +14,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import vm from "node:vm";
 
-const PAGES = ["public/owner/index.html", "public/review/index.html"];
+const PAGES = ["public/owner/index.html", "public/review/index.html", "public/admin/index.html"];
 
 /* Inline blocks only: a <script src> is someone else's file. */
 const inlineScripts = (html) =>

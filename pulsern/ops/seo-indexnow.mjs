@@ -47,7 +47,7 @@ export async function runIndexNow({
   for (const value of urls) {
     try {
       const url = new URL(value);
-      if (url.origin !== SITE || url.pathname.startsWith("/app/") || url.pathname.startsWith("/owner/") || url.pathname.startsWith("/review/")) throw new Error("outside the public index");
+      if (url.origin !== SITE || url.pathname.startsWith("/app/") || url.pathname.startsWith("/owner/") || url.pathname.startsWith("/review/") || url.pathname.startsWith("/admin/")) throw new Error("outside the public index");
     } catch {
       findings.push({ severity: "critical", code: "INDEXNOW_URL_SCOPE", message: `IndexNow URL is invalid or outside the public PulseRN index: ${value}` });
     }

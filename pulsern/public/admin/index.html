@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>PulseRN Admin</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<script src="/attribution.js"></script>
+<script src="/admin/config.js"></script>
+<script src="/admin/supabase.js"></script>
+<style>
+  :root { --paper:#f4f8f6; --ink:#102f2a; --muted:#45615a; --line:#d7e5e0; --teal:#0e7c6b; --white:#fff; --bad:#b4341f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+  main { width:min(100% - 32px, 1080px); margin:0 auto; padding:32px 0 64px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 18px; }
+  .card { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
+  input { width:100%; padding:11px 12px; margin-bottom:10px; border:1px solid var(--line); border-radius:10px; font-size:15px; }
+  button { padding:10px 15px; border:0; border-radius:10px; background:var(--teal); color:#fff; font-size:14.5px; font-weight:650; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid #f4b942; outline-offset:3px; }
+  .err { color:var(--bad); font-size:13.5px; }
+  .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi span { display:block; color:var(--muted); font-size:12px; font-weight:650; }
+  .kpi b { font-size:24px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--teal); font-size:12px; }
+  .hidden { display:none; }
+  a { color:var(--teal); }
+  @media (min-width: 720px) { .kpis { grid-template-columns:repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PulseRN Admin</h1>
+    <p class="sub">Internal leads view. Admin accounts only.</p>
+  </header>
+
+  <div id="auth" class="card">
+    <p>Sign in with an admin account.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button type="button" id="signInBtn">Sign in</button>
+    <p id="autherr" class="err"></p>
+  </div>
+
+  <div id="denied" class="card hidden">
+    <h2>Page not found</h2>
+    <p>This page is not available.</p>
+    <p><button type="button" class="ghost" id="deniedSignOutBtn">Sign out</button></p>
+    <p><a href="/">Back to PulseRN</a></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <p><button type="button" class="ghost" id="signOutBtn">Sign out</button></p>
+    <div class="kpis">
+      <div class="kpi"><span>Captured Leads</span><b id="kpiTotal">0</b></div>
+      <div class="kpi"><span>New (Last 7 Days)</span><b id="kpiRecent">0</b></div>
+      <div class="kpi"><span>Active Paid</span><b>See owner tools</b></div>
+      <div class="kpi"><span>Trialing / Past Due</span><b>See owner tools</b></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:16px">Recent Free-Test Leads</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Email</th><th>Score</th><th>Missed Categories</th><th>Source</th><th>Captured</th></tr>
+          </thead>
+          <tbody id="leadRows">
+            <tr><td colspan="5">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="loaderr" class="err"></p>
+    </div>
+  </div>
+</main>
+<script>
+const cfg = window.PULSERN_PUBLIC_CONFIG || {};
+const sb = window.supabase?.createClient && cfg.url && cfg.anonKey ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
+
+function show(id) {
+  for (const name of ["auth", "denied", "app"]) {
+    document.getElementById(name).classList.toggle("hidden", name !== id);
+  }
+}
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  return td;
+}
+
+function renderRows(rows) {
+  const body = document.getElementById("leadRows");
+  body.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = cell("No leads captured yet. Finish the free quiz and submit a test email.");
+    td.colSpan = 5;
+    tr.append(td);
+    body.append(tr);
+    return;
+  }
+  for (const lead of rows) {
+    const tr = document.createElement("tr");
+    const score = lead.score !== null && lead.total !== null ? `${lead.score}/${lead.total}` : "—";
+    const missed = (lead.missed_categories ?? []).join(", ") || "—";
+    const captured = lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—";
+    tr.append(cell(lead.email), cell(score), cell(missed), cell(lead.source), cell(captured));
+    body.append(tr);
+  }
+}
+
+async function signOut() {
+  if (sb) await sb.auth.signOut();
+  show("auth");
+}
+
+async function loadLeads() {
+  const err = document.getElementById("loaderr");
+  err.textContent = "";
+  if (!sb) {
+    show("auth");
+    document.getElementById("autherr").textContent = "Admin sign-in is not configured.";
+    return;
+  }
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session?.access_token) { show("auth"); return; }
+    const response = await fetch("/api/leads", {
+      headers: { Authorization: "Bearer " + session.access_token },
+    });
+    if (response.status === 401) { show("auth"); return; }
+    if (response.status === 404) { show("denied"); return; }
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      show("app");
+      err.textContent = payload.error || "Could not load leads.";
+      return;
+    }
+    show("app");
+    document.getElementById("kpiTotal").textContent = String(payload.totalLeads ?? 0);
+    document.getElementById("kpiRecent").textContent = String(payload.recentLeads ?? 0);
+    renderRows(payload.leads ?? []);
+  } catch {
+    show("app");
+    err.textContent = "Could not load leads.";
+  }
+}
+
+async function signIn() {
+  const err = document.getElementById("autherr");
+  err.textContent = "";
+  if (!sb) { err.textContent = "Admin sign-in is not configured."; return; }
+  const { error } = await sb.auth.signInWithPassword({
+    email: document.getElementById("email").value,
+    password: document.getElementById("pw").value,
+  });
+  if (error) { err.textContent = error.message; return; }
+  await loadLeads();
+}
+
+document.getElementById("signInBtn").addEventListener("click", signIn);
+document.getElementById("signOutBtn").addEventListener("click", signOut);
+document.getElementById("deniedSignOutBtn").addEventListener("click", signOut);
+if (sb) {
+  sb.auth.getSession().then(({ data }) => {
+    if (data.session) loadLeads();
+  });
+}
+</script>
+</body>
+</html>
