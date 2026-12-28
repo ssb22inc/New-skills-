@@ -1,8 +1,10 @@
 /* Public lead capture for the free NCLEX practice test, plus the admin
-   leads list. POST is open. GET is limited to ADMIN_EMAILS.
+   leads list. POST is open. GET is limited to reviewers-table members
+   (and ADMIN_EMAILS when that list is set).
 
    Secrets stay in Vercel env vars. A missing key fails closed with a
    generic error and never echoes the secret. */
+import { createHash } from "node:crypto";
 import { supabaseAdmin, adminEmails } from "./_supabase-admin.js";
 import { tokenFromRequest } from "./_require-user.js";
 
@@ -39,6 +41,10 @@ function clientIp(req) {
   return first || req?.headers?.["x-real-ip"] || "unknown";
 }
 
+function hashIp(ip) {
+  return createHash("sha256").update(String(ip)).digest("hex");
+}
+
 function hitAllowed(store, key, now = Date.now()) {
   const recent = (store.get(key) ?? []).filter((stamp) => now - stamp < RATE_WINDOW_MS);
   if (recent.length >= RATE_MAX) {
@@ -48,6 +54,37 @@ function hitAllowed(store, key, now = Date.now()) {
   recent.push(now);
   store.set(key, recent);
   return true;
+}
+
+async function durableCount(sb, column, value, sinceIso) {
+  const { count, error } = await sb
+    .from("lead_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq(column, value)
+    .gte("created_at", sinceIso);
+  if (error) return { error };
+  return { count: count ?? 0 };
+}
+
+async function durableAllowed(sb, ipHash, email) {
+  const sinceIso = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
+  const [ipResult, emailResult] = await Promise.all([
+    durableCount(sb, "ip_hash", ipHash, sinceIso),
+    durableCount(sb, "email", email, sinceIso),
+  ]);
+  if (ipResult.error || emailResult.error) {
+    return { ok: false, error: ipResult.error || emailResult.error };
+  }
+  if (ipResult.count >= RATE_MAX || emailResult.count >= RATE_MAX) {
+    return { ok: false, limited: true };
+  }
+  const { error } = await sb.from("lead_attempts").insert({
+    ip_hash: ipHash,
+    email,
+    created_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false, error };
+  return { ok: true };
 }
 
 function asBoundedInt(value, min, max) {
@@ -113,6 +150,15 @@ async function handlePost(req, res) {
     return json(res, 400, { error: "Please enter a valid free-test score." });
   }
   if (!hitAllowed(emailHits, email)) {
+    return json(res, 429, { error: "Please wait before requesting another drill." });
+  }
+
+  const rate = await durableAllowed(sb, hashIp(ip), email);
+  if (rate.error) {
+    console.error("Lead rate-limit store error:", rate.error.message || rate.error);
+    return json(res, 500, { error: "Could not save your request." });
+  }
+  if (rate.limited) {
     return json(res, 429, { error: "Please wait before requesting another drill." });
   }
 
@@ -203,12 +249,24 @@ async function handleGet(req, res) {
   if (!token) return json(res, 401, { error: "Sign in first" });
 
   const { data, error } = await sb.auth.getUser(token);
-  const email = data?.user?.email?.toLowerCase() ?? "";
-  if (error || !email) return json(res, 401, { error: "Sign in first" });
+  const user = data?.user;
+  const email = user?.email?.toLowerCase() ?? "";
+  if (error || !user?.id || !email) return json(res, 401, { error: "Sign in first" });
+  if (!user.email_confirmed_at) return json(res, 404, { error: "Not found" });
+
+  const { data: reviewer, error: reviewerError } = await sb
+    .from("reviewers")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (reviewerError) {
+    console.error("Reviewer lookup error:", reviewerError.message || reviewerError);
+    return json(res, 500, { error: "Could not load leads." });
+  }
+  if (!reviewer) return json(res, 404, { error: "Not found" });
 
   const allowed = adminEmails();
-  if (!allowed.length) return json(res, 500, { error: "Server configuration error" });
-  if (!allowed.includes(email)) return json(res, 404, { error: "Not found" });
+  if (allowed.length && !allowed.includes(email)) return json(res, 404, { error: "Not found" });
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: leads, error: leadsError }, countResult, recentResult] = await Promise.all([

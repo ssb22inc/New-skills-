@@ -12,7 +12,8 @@
   .upsell-panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:#f7faf8}
   .upsell-panel.pass{background:#e8f4f0;border-color:#b9d2ca}
   .upsell input[type=email],.upsell input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
-  .upsell button,.upsell .button{width:100%;text-align:center}
+  .upsell button,.upsell .button{width:100%;text-align:center;margin-top:10px;padding:11px 17px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-weight:750;cursor:pointer}
+  .upsell button:disabled{opacity:.65;cursor:default}
   .upsell-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
   .upsell-pill{background:#eef3f1;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:650}
   .upsell-error{color:#b4341f;font-size:12px}.upsell-success{background:#e9f6ef;border:1px solid #bce4ce;border-radius:10px;padding:10px;color:#0e6e5c;font-size:13px}
@@ -57,6 +58,7 @@
               <form data-lead-form action="/api/leads" method="post">
                 <label class="sr-only" for="drill-email" style="position:absolute;left:-9999px">Email address</label>
                 <input id="drill-email" data-lead-email type="email" required placeholder="you@example.com">
+                <input name="company" data-lead-company type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
                 <button data-lead-submit type="submit">Send My Weak-Area Drill</button>
                 <p class="upsell-error" data-lead-error hidden></p>
               </form>

@@ -42,12 +42,16 @@ describe("free NCLEX practice test upsell", () => {
     expect(read("public/free-test-upsell.js")).toContain('fetch("/api/leads"');
     expect(html).toContain("Start Your 7-Day Free Pass");
     expect(html).toContain("20 items are original educational examples");
+    expect(html).toContain('name="company"');
+    expect(read("public/free-test-upsell.js")).toContain("company");
   });
 
   it("is written by the public-page builder so a rebuild cannot drop the card", () => {
     const builder = read("ops/build-public-pages.mjs");
     expect(builder).toContain("Want to practice harder where it actually counted?");
     expect(builder).toContain("/api/leads");
+    expect(builder).toContain('name="company"');
+    expect(builder).toContain(".upsell button,.upsell .button{width:100%;text-align:center;margin-top:10px");
   });
 });
 
@@ -59,7 +63,12 @@ describe("admin leads dashboard", () => {
     expect(html).toContain("/api/leads");
     expect(html).toContain("PulseRN Admin");
     expect(html).toContain("/admin/config.js");
+    expect(html).toContain("/admin/supabase.js");
+    expect(html).not.toMatch(/cdn\.jsdelivr\.net/);
+    expect(html).toContain("signOut");
     expect(html).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|sb_publishable_/);
+    expect(existsSync(new URL("../public/admin/supabase.js", import.meta.url))).toBe(true);
+    expect(read("public/admin/supabase.js")).toContain("supabase");
   });
 
   it("writes only the public Supabase URL and anon key into the generated admin config", async () => {
@@ -95,7 +104,7 @@ describe("env template", () => {
     const example = read(".env.local.example");
     expect(example).toContain("SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here");
     expect(example).toContain("RESEND_API_KEY=your_resend_api_key_here");
-    expect(example).toContain("ADMIN_EMAILS=");
-    expect(example).not.toMatch(/sk_live|re_[A-Za-z0-9]{20,}|eyJ/);
+    expect(example).toContain("ADMIN_EMAILS=your_admin_email@example.com");
+    expect(example).not.toMatch(/sk_live|re_[A-Za-z0-9]{20,}|eyJ|@gmail\.com/i);
   });
 });

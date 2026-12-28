@@ -12,6 +12,7 @@
   const pills = root.querySelector("[data-missed-pills]");
   const form = root.querySelector("[data-lead-form]");
   const emailInput = root.querySelector("[data-lead-email]");
+  const companyInput = root.querySelector("[data-lead-company]");
   const submitBtn = root.querySelector("[data-lead-submit]");
   const errorEl = root.querySelector("[data-lead-error]");
   const successEl = root.querySelector("[data-lead-success]");
@@ -49,7 +50,7 @@
     if (card) card.hidden = false;
   }
 
-  root.querySelector("[data-show-upsell]")?.addEventListener("click", renderCard);
+  scoreInput?.addEventListener("input", renderCard);
   scoreInput?.addEventListener("change", renderCard);
   missedInputs.forEach((input) => input.addEventListener("change", renderCard));
 
@@ -78,6 +79,7 @@
           score: currentScore(),
           total,
           missedCategories: missedCategories(),
+          company: String(companyInput?.value ?? ""),
         }),
       });
       const data = await response.json().catch(() => ({}));

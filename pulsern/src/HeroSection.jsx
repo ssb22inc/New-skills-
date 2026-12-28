@@ -9,8 +9,6 @@ function trackFreePassClick(location) {
 export default function HeroSection({ children, freePassHref = "/app/sign-up" }) {
   return (
     <div>
-      {/* Standing copy rule: Sheldon is described as a working hospital RN.
-          The zip eyebrow also names Cardiac / Neuro / Ortho; flag before merge. */}
       <div className="land-eyebrow">Built by a working hospital RN • Cardiac / Neuro / Ortho</div>
       <h1>Walk into the NCLEX-RN ready—not just hoping.</h1>
       <p className="land-lead">

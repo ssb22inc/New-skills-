@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <script src="/attribution.js"></script>
 <script src="/admin/config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/admin/supabase.js"></script>
 <style>
   :root { --paper:#f4f8f6; --ink:#102f2a; --muted:#45615a; --line:#d7e5e0; --teal:#0e7c6b; --white:#fff; --bad:#b4341f; }
   * { box-sizing:border-box; }
@@ -19,6 +19,7 @@
   .card { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
   input { width:100%; padding:11px 12px; margin-bottom:10px; border:1px solid var(--line); border-radius:10px; font-size:15px; }
   button { padding:10px 15px; border:0; border-radius:10px; background:var(--teal); color:#fff; font-size:14.5px; font-weight:650; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
   button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid #f4b942; outline-offset:3px; }
   .err { color:var(--bad); font-size:13.5px; }
   .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:16px; }
@@ -51,10 +52,12 @@
   <div id="denied" class="card hidden">
     <h2>Page not found</h2>
     <p>This page is not available.</p>
+    <p><button type="button" class="ghost" id="deniedSignOutBtn">Sign out</button></p>
     <p><a href="/">Back to PulseRN</a></p>
   </div>
 
   <div id="app" class="hidden">
+    <p><button type="button" class="ghost" id="signOutBtn">Sign out</button></p>
     <div class="kpis">
       <div class="kpi"><span>Captured Leads</span><b id="kpiTotal">0</b></div>
       <div class="kpi"><span>New (Last 7 Days)</span><b id="kpiRecent">0</b></div>
@@ -80,12 +83,43 @@
 <script>
 const cfg = window.PULSERN_PUBLIC_CONFIG || {};
 const sb = window.supabase && cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
 function show(id) {
   for (const name of ["auth", "denied", "app"]) {
     document.getElementById(name).classList.toggle("hidden", name !== id);
   }
+}
+
+function cell(text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  return td;
+}
+
+function renderRows(rows) {
+  const body = document.getElementById("leadRows");
+  body.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = cell("No leads captured yet. Finish the free quiz and submit a test email.");
+    td.colSpan = 5;
+    tr.append(td);
+    body.append(tr);
+    return;
+  }
+  for (const lead of rows) {
+    const tr = document.createElement("tr");
+    const score = lead.score !== null && lead.total !== null ? `${lead.score}/${lead.total}` : "—";
+    const missed = (lead.missed_categories ?? []).join(", ") || "—";
+    const captured = lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—";
+    tr.append(cell(lead.email), cell(score), cell(missed), cell(lead.source), cell(captured));
+    body.append(tr);
+  }
+}
+
+async function signOut() {
+  if (sb) await sb.auth.signOut();
+  show("auth");
 }
 
 async function loadLeads() {
@@ -112,18 +146,7 @@ async function loadLeads() {
   show("app");
   document.getElementById("kpiTotal").textContent = String(payload.totalLeads ?? 0);
   document.getElementById("kpiRecent").textContent = String(payload.recentLeads ?? 0);
-  const rows = payload.leads ?? [];
-  const body = document.getElementById("leadRows");
-  if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="5">No leads captured yet. Finish the free quiz and submit a test email.</td></tr>';
-    return;
-  }
-  body.innerHTML = rows.map((lead) => {
-    const score = lead.score !== null && lead.total !== null ? `${lead.score}/${lead.total}` : "—";
-    const missed = (lead.missed_categories ?? []).join(", ") || "—";
-    const captured = lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—";
-    return `<tr><td>${esc(lead.email)}</td><td>${esc(score)}</td><td>${esc(missed)}</td><td>${esc(lead.source)}</td><td>${esc(captured)}</td></tr>`;
-  }).join("");
+  renderRows(payload.leads ?? []);
 }
 
 async function signIn() {
@@ -139,6 +162,8 @@ async function signIn() {
 }
 
 document.getElementById("signInBtn").addEventListener("click", signIn);
+document.getElementById("signOutBtn").addEventListener("click", signOut);
+document.getElementById("deniedSignOutBtn").addEventListener("click", signOut);
 if (sb) {
   sb.auth.getSession().then(({ data }) => {
     if (data.session) loadLeads();

@@ -27,11 +27,12 @@ beforeEach(() => {
   process.env.RESEND_AUDIENCE_ID = "aud_test";
   process.env.ADMIN_EMAILS = "owner@pulsern.app, other-admin@pulsern.app";
   db = fakeSupabase(
-    { leads: [] },
+    { leads: [], lead_attempts: [], reviewers: [{ user_id: "u-admin" }] },
     {
       users: {
-        "t-admin": { id: "u-admin", email: "Owner@PulseRN.app" },
-        "t-student": { id: "u-student", email: "student@example.com" },
+        "t-admin": { id: "u-admin", email: "Owner@PulseRN.app", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+        "t-student": { id: "u-student", email: "student@example.com", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+        "t-listed": { id: "u-listed", email: "other-admin@pulsern.app", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
       },
       unique: { leads: [["email"]] },
     },
@@ -72,9 +73,43 @@ describe("POST /api/leads", () => {
     const res = await call("POST", { body: { email: "not-an-email", score: 12, total: 20 } });
     expect(res.code).toBe(400);
     expect(res.body.error).toMatch(/valid email/i);
-    expect(db.from("leads").select()).toBeTruthy();
     const rows = (await db.from("leads").select()).data;
     expect(rows).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("drops a filled honeypot without writing a row or calling Resend", async () => {
+    const res = await call("POST", {
+      body: { email: "bot@example.com", company: "Acme", score: 12, total: 20 },
+    });
+    expect(res.code).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect((await db.from("leads").select()).data).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rate-limits a sixth request from the same IP using stored attempts", async () => {
+    const { createHash } = await import("node:crypto");
+    const ipHash = createHash("sha256").update("203.0.113.9").digest("hex");
+    const now = new Date().toISOString();
+    db = fakeSupabase(
+      {
+        leads: [],
+        lead_attempts: Array.from({ length: 5 }, (_, i) => ({
+          id: `a-${i}`,
+          ip_hash: ipHash,
+          email: `prior-${i}@example.com`,
+          created_at: now,
+        })),
+      },
+      { unique: { leads: [["email"]] } },
+    );
+    const blocked = await call("POST", {
+      body: { email: "fresh@example.com", score: 10, total: 20 },
+      headers: { "x-forwarded-for": "203.0.113.9" },
+    });
+    expect(blocked.code).toBe(429);
+    expect((await db.from("leads").select()).data).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -122,6 +157,7 @@ describe("POST /api/leads", () => {
           missed_categories: [],
           updated_at: new Date().toISOString(),
         }],
+        lead_attempts: [],
       },
       { unique: { leads: [["email"]] } },
     );
@@ -156,11 +192,13 @@ describe("GET /api/leads", () => {
           missed_categories: ["Pharmacology"],
           created_at: "2026-12-27T12:00:00.000Z",
         }],
+        reviewers: [{ user_id: "u-admin" }],
       },
       {
         users: {
-          "t-admin": { id: "u-admin", email: "Owner@PulseRN.app" },
-          "t-student": { id: "u-student", email: "student@example.com" },
+          "t-admin": { id: "u-admin", email: "Owner@PulseRN.app", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+          "t-student": { id: "u-student", email: "student@example.com", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+          "t-listed": { id: "u-listed", email: "other-admin@pulsern.app", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
         },
       },
     );
@@ -178,11 +216,17 @@ describe("GET /api/leads", () => {
     expect(res.body.leads).toBeUndefined();
   });
 
-  it("returns recent leads to an ADMIN_EMAILS account", async () => {
+  it("returns recent leads to a reviewers-table admin", async () => {
     const res = await call("GET", { token: "t-admin" });
     expect(res.code).toBe(200);
     expect(res.body.leads).toHaveLength(1);
     expect(res.body.leads[0].email).toBe("student@example.com");
     expect(JSON.stringify(res.body)).not.toMatch(/service-role-for-tests|re_test_key/);
+  });
+
+  it("blocks an ADMIN_EMAILS account that is not in the reviewers table", async () => {
+    const res = await call("GET", { token: "t-listed" });
+    expect(res.code).toBe(404);
+    expect(res.body.leads).toBeUndefined();
   });
 });
