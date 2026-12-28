@@ -82,7 +82,7 @@
 </main>
 <script>
 const cfg = window.PULSERN_PUBLIC_CONFIG || {};
-const sb = window.supabase && cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;
+const sb = window.supabase?.createClient && cfg.url && cfg.anonKey ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
 
 function show(id) {
   for (const name of ["auth", "denied", "app"]) {
@@ -130,23 +130,28 @@ async function loadLeads() {
     document.getElementById("autherr").textContent = "Admin sign-in is not configured.";
     return;
   }
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session?.access_token) { show("auth"); return; }
-  const response = await fetch("/api/leads", {
-    headers: { Authorization: "Bearer " + session.access_token },
-  });
-  if (response.status === 401) { show("auth"); return; }
-  if (response.status === 404) { show("denied"); return; }
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session?.access_token) { show("auth"); return; }
+    const response = await fetch("/api/leads", {
+      headers: { Authorization: "Bearer " + session.access_token },
+    });
+    if (response.status === 401) { show("auth"); return; }
+    if (response.status === 404) { show("denied"); return; }
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      show("app");
+      err.textContent = payload.error || "Could not load leads.";
+      return;
+    }
     show("app");
-    err.textContent = payload.error || "Could not load leads.";
-    return;
+    document.getElementById("kpiTotal").textContent = String(payload.totalLeads ?? 0);
+    document.getElementById("kpiRecent").textContent = String(payload.recentLeads ?? 0);
+    renderRows(payload.leads ?? []);
+  } catch {
+    show("app");
+    err.textContent = "Could not load leads.";
   }
-  show("app");
-  document.getElementById("kpiTotal").textContent = String(payload.totalLeads ?? 0);
-  document.getElementById("kpiRecent").textContent = String(payload.recentLeads ?? 0);
-  renderRows(payload.leads ?? []);
 }
 
 async function signIn() {

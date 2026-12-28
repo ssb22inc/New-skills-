@@ -113,6 +113,56 @@ describe("POST /api/leads", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("rate-limits by the Vercel client IP even when X-Forwarded-For is spoofed", async () => {
+    const { createHash } = await import("node:crypto");
+    const ipHash = createHash("sha256").update("198.51.100.44").digest("hex");
+    const now = new Date().toISOString();
+    db = fakeSupabase(
+      {
+        leads: [],
+        lead_attempts: Array.from({ length: 5 }, (_, i) => ({
+          id: `v-${i}`,
+          ip_hash: ipHash,
+          email: `prior-${i}@example.com`,
+          created_at: now,
+        })),
+      },
+      { unique: { leads: [["email"]] } },
+    );
+    const blocked = await call("POST", {
+      body: { email: "spoof@example.com", score: 10, total: 20 },
+      headers: {
+        "x-vercel-forwarded-for": "198.51.100.44",
+        "x-forwarded-for": "203.0.113.99",
+      },
+    });
+    expect(blocked.code).toBe(429);
+    expect((await db.from("leads").select()).data).toEqual([]);
+  });
+
+  it("stops a burst of unique emails with a site-wide attempt cap", async () => {
+    const now = new Date().toISOString();
+    db = fakeSupabase(
+      {
+        leads: [],
+        lead_attempts: Array.from({ length: 40 }, (_, i) => ({
+          id: `g-${i}`,
+          ip_hash: `hash-${i}`,
+          email: `burst-${i}@example.com`,
+          created_at: now,
+        })),
+      },
+      { unique: { leads: [["email"]] } },
+    );
+    const blocked = await call("POST", {
+      body: { email: "another-burst@example.com", score: 10, total: 20 },
+      headers: { "x-vercel-forwarded-for": "203.0.113.50" },
+    });
+    expect(blocked.code).toBe(429);
+    expect((await db.from("leads").select()).data).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("saves a valid lead, syncs Resend, and never returns secrets", async () => {
     const res = await call("POST", {
       body: {
@@ -226,6 +276,20 @@ describe("GET /api/leads", () => {
 
   it("blocks an ADMIN_EMAILS account that is not in the reviewers table", async () => {
     const res = await call("GET", { token: "t-listed" });
+    expect(res.code).toBe(404);
+    expect(res.body.leads).toBeUndefined();
+  });
+
+  it("blocks every signed-in account when the reviewers table is empty", async () => {
+    db = fakeSupabase(
+      { leads: [], reviewers: [] },
+      {
+        users: {
+          "t-admin": { id: "u-admin", email: "Owner@PulseRN.app", email_confirmed_at: "2026-01-01T00:00:00.000Z" },
+        },
+      },
+    );
+    const res = await call("GET", { token: "t-admin" });
     expect(res.code).toBe(404);
     expect(res.body.leads).toBeUndefined();
   });

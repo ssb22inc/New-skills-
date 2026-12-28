@@ -1,6 +1,7 @@
 /* Public lead capture for the free NCLEX practice test, plus the admin
-   leads list. POST is open. GET is limited to reviewers-table members
-   (and ADMIN_EMAILS when that list is set).
+   leads list. POST is open. GET requires a confirmed reviewers-table
+   member. ADMIN_EMAILS, when set, is an extra restriction, not a grant.
+   An empty reviewers table denies every caller.
 
    Secrets stay in Vercel env vars. A missing key fails closed with a
    generic error and never echoes the secret. */
@@ -18,6 +19,7 @@ const ALLOWED_CATEGORIES = new Set([
 ]);
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX = 5;
+const GLOBAL_RATE_MAX = 40;
 const RESEND_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const ipHits = new Map();
 const emailHits = new Map();
@@ -35,10 +37,18 @@ function json(res, status, body) {
   return res.status(status).json(body);
 }
 
+function headerValue(req, name) {
+  const raw = req?.headers?.[name] ?? req?.headers?.[name.toLowerCase()] ?? "";
+  return String(Array.isArray(raw) ? raw[0] : raw).split(",")[0].trim();
+}
+
 function clientIp(req) {
-  const forwarded = req?.headers?.["x-forwarded-for"] ?? req?.headers?.["X-Forwarded-For"] ?? "";
-  const first = String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(",")[0].trim();
-  return first || req?.headers?.["x-real-ip"] || "unknown";
+  /* Vercel overwrites these platform headers, so they are the client IP.
+     A caller-supplied X-Forwarded-For is only a local fallback. */
+  return headerValue(req, "x-vercel-forwarded-for")
+    || headerValue(req, "x-real-ip")
+    || headerValue(req, "x-forwarded-for")
+    || "unknown";
 }
 
 function hashIp(ip) {
@@ -56,34 +66,39 @@ function hitAllowed(store, key, now = Date.now()) {
   return true;
 }
 
-async function durableCount(sb, column, value, sinceIso) {
-  const { count, error } = await sb
+async function durableCount(sb, sinceIso, column, value) {
+  let query = sb
     .from("lead_attempts")
     .select("id", { count: "exact", head: true })
-    .eq(column, value)
     .gte("created_at", sinceIso);
+  if (column) query = query.eq(column, value);
+  const { count, error } = await query;
   if (error) return { error };
   return { count: count ?? 0 };
 }
 
 async function durableAllowed(sb, ipHash, email) {
-  const sinceIso = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
-  const [ipResult, emailResult] = await Promise.all([
-    durableCount(sb, "ip_hash", ipHash, sinceIso),
-    durableCount(sb, "email", email, sinceIso),
-  ]);
-  if (ipResult.error || emailResult.error) {
-    return { ok: false, error: ipResult.error || emailResult.error };
-  }
-  if (ipResult.count >= RATE_MAX || emailResult.count >= RATE_MAX) {
-    return { ok: false, limited: true };
-  }
-  const { error } = await sb.from("lead_attempts").insert({
+  /* Insert first, then count. Concurrent requests all record an attempt
+     and then fail closed if the window is already full. */
+  const { error: insertError } = await sb.from("lead_attempts").insert({
     ip_hash: ipHash,
     email,
     created_at: new Date().toISOString(),
   });
-  if (error) return { ok: false, error };
+  if (insertError) return { ok: false, error: insertError };
+
+  const sinceIso = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
+  const [ipResult, emailResult, globalResult] = await Promise.all([
+    durableCount(sb, sinceIso, "ip_hash", ipHash),
+    durableCount(sb, sinceIso, "email", email),
+    durableCount(sb, sinceIso),
+  ]);
+  if (ipResult.error || emailResult.error || globalResult.error) {
+    return { ok: false, error: ipResult.error || emailResult.error || globalResult.error };
+  }
+  if (ipResult.count > RATE_MAX || emailResult.count > RATE_MAX || globalResult.count > GLOBAL_RATE_MAX) {
+    return { ok: false, limited: true };
+  }
   return { ok: true };
 }
 

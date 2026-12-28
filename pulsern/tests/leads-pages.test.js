@@ -82,10 +82,13 @@ describe("admin leads dashboard", () => {
       const generated = readFileSync(outFile, "utf8");
       expect(generated).toContain("supabase");
       expect(generated.length).toBeGreaterThan(1000);
+      expect(generated.startsWith("var supabase=")).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
     expect(read("ops/build-public-pages.mjs")).toContain("copyAdminClient");
+    expect(read("public/admin/index.html")).toContain("window.supabase");
+    expect(read("public/admin/index.html")).toContain("Could not load leads.");
   });
 
   it("writes only the public Supabase URL and anon key into the generated admin config", async () => {
