@@ -67,8 +67,25 @@ describe("admin leads dashboard", () => {
     expect(html).not.toMatch(/cdn\.jsdelivr\.net/);
     expect(html).toContain("signOut");
     expect(html).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|sb_publishable_/);
-    expect(existsSync(new URL("../public/admin/supabase.js", import.meta.url))).toBe(true);
-    expect(read("public/admin/supabase.js")).toContain("supabase");
+    expect(read(".gitignore")).toContain("public/admin/supabase.js");
+  });
+
+  it("copies the installed Supabase browser client into the admin folder at build time", async () => {
+    const { copyAdminClient } = await import("../ops/write-admin-config.mjs");
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "admin-client-"));
+    const outFile = join(dir, "supabase.js");
+    try {
+      copyAdminClient({ outFile });
+      const generated = readFileSync(outFile, "utf8");
+      expect(generated).toContain("supabase");
+      expect(generated.length).toBeGreaterThan(1000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(read("ops/build-public-pages.mjs")).toContain("copyAdminClient");
   });
 
   it("writes only the public Supabase URL and anon key into the generated admin config", async () => {

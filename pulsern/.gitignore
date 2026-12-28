@@ -18,3 +18,4 @@ reports/*
 
 # Generated at build time from the public Vite env vars. Do not commit.
 public/admin/config.js
+public/admin/supabase.js
