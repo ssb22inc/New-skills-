@@ -175,6 +175,7 @@ const pages = [
                 <input id="drill-email" data-lead-email type="email" required placeholder="you@example.com">
                 <input name="company" data-lead-company type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
                 <button data-lead-submit type="submit">Send My Weak-Area Drill</button>
+                <p class="meta">We'll email your Day 1 drill and store this address with your free-test score. <a href="/legal/">Privacy policy</a>.</p>
                 <p class="upsell-error" data-lead-error hidden></p>
               </form>
               <div class="upsell-success" data-lead-success hidden>Sent! Check your inbox for Day 1 of your weak-area drill.</div>
@@ -267,6 +268,6 @@ writeFileSync("public/release.json", JSON.stringify({
 }, null, 2) + "\n");
 
 copyAdminClient();
-if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
+writeAdminConfig();
 
 console.log(`built ${pages.length} public product/trust pages and ${COMMERCIAL_PAGES.length} commercial-intent pages`);

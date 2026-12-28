@@ -44,11 +44,11 @@ function headerValue(req, name) {
 
 function clientIp(req) {
   /* Vercel overwrites these platform headers, so they are the client IP.
-     A caller-supplied X-Forwarded-For is only a local fallback. */
-  return headerValue(req, "x-vercel-forwarded-for")
-    || headerValue(req, "x-real-ip")
-    || headerValue(req, "x-forwarded-for")
-    || "unknown";
+     On Vercel, ignore a caller-supplied X-Forwarded-For. */
+  const platformIp = headerValue(req, "x-vercel-forwarded-for") || headerValue(req, "x-real-ip");
+  if (platformIp) return platformIp;
+  if (process.env.VERCEL === "1") return "unknown";
+  return headerValue(req, "x-forwarded-for") || "unknown";
 }
 
 function hashIp(ip) {

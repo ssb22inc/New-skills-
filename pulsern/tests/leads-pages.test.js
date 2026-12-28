@@ -43,7 +43,10 @@ describe("free NCLEX practice test upsell", () => {
     expect(html).toContain("Start Your 7-Day Free Pass");
     expect(html).toContain("20 items are original educational examples");
     expect(html).toContain('name="company"');
+    expect(html).toContain("Privacy policy");
+    expect(html).toMatch(/store this address/i);
     expect(read("public/free-test-upsell.js")).toContain("company");
+    expect(read("public/legal/index.html")).toMatch(/Free-test leads/i);
   });
 
   it("is written by the public-page builder so a rebuild cannot drop the card", () => {
@@ -51,6 +54,9 @@ describe("free NCLEX practice test upsell", () => {
     expect(builder).toContain("Want to practice harder where it actually counted?");
     expect(builder).toContain("/api/leads");
     expect(builder).toContain('name="company"');
+    expect(builder).toContain('href="/legal/"');
+    expect(builder).toContain("writeAdminConfig();");
+    expect(builder).not.toContain("if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig()");
     expect(builder).toContain(".upsell button,.upsell .button{width:100%;text-align:center;margin-top:10px");
   });
 });

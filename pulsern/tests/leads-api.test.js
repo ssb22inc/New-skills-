@@ -75,6 +75,7 @@ describe("POST /api/leads", () => {
     expect(res.body.error).toMatch(/valid email/i);
     const rows = (await db.from("leads").select()).data;
     expect(rows).toEqual([]);
+    expect((await db.from("lead_attempts").select()).data).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
 
