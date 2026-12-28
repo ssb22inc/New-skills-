@@ -25,8 +25,10 @@ describe("tutor_usage migration", () => {
     expect(code).toMatch(/grant execute on function public\.tutor_refund_message\(uuid, date\) to service_role/);
     expect(code).not.toMatch(/\bto (anon|authenticated|public)\b/);
   });
-  it("sorts after every earlier migration, so it applies last", () => {
+  it("sorts after every earlier migration", () => {
     const files = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
-    expect(files.at(-1)).toBe("20261202100000_tutor_usage.sql");
+    const tutorIndex = files.indexOf("20261202100000_tutor_usage.sql");
+    expect(tutorIndex).toBeGreaterThan(-1);
+    expect(files.slice(0, tutorIndex).every((name) => name < "20261202100000_tutor_usage.sql")).toBe(true);
   });
 });

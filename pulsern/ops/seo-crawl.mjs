@@ -132,7 +132,7 @@ export async function runCrawl({ directory = "dist", baseUrl, outputFile = "repo
           for (const href of links(html)) {
             let linked;
             try { linked = new URL(href, SITE); } catch { continue; }
-            if (linked.origin === SITE && !linked.search && linked.pathname.endsWith("/") && !routeSet.has(linked.pathname) && !["/app/", "/owner/", "/review/"].includes(linked.pathname)) findings.push({ severity: "high", code: "BROKEN_INTERNAL_MAP", route, message: `Internal link ${linked.pathname} is absent from the sitemap.` });
+            if (linked.origin === SITE && !linked.search && linked.pathname.endsWith("/") && !routeSet.has(linked.pathname) && !["/app/", "/owner/", "/review/", "/admin/"].includes(linked.pathname)) findings.push({ severity: "high", code: "BROKEN_INTERNAL_MAP", route, message: `Internal link ${linked.pathname} is absent from the sitemap.` });
           }
         }
       }

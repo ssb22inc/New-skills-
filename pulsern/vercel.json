@@ -36,6 +36,11 @@
       "permanent": true
     },
     {
+      "source": "/admin",
+      "destination": "/admin/",
+      "permanent": true
+    },
+    {
       "source": "/learn/:slug([a-z0-9-]+)",
       "destination": "/learn/:slug/",
       "permanent": true
@@ -73,6 +78,28 @@
         {
           "key": "Cache-Control",
           "value": "private, no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/admin/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
         }
       ]
     },

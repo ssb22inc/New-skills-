@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.*
+!.env.local.example
 .vercel/
 # Local and CI scratch output is ignored, EXCEPT the records the review
 # workflows commit back: paid reviews, pairing decisions and narration runs

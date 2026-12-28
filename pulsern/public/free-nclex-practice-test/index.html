@@ -5,6 +5,21 @@
   .wrap{width:min(100% - 36px,920px);margin:auto}.nav{min-height:70px;display:flex;align-items:center;gap:20px}.brand{font-size:21px;font-weight:850;letter-spacing:-.03em;text-decoration:none}.links{margin-left:auto;display:flex;gap:18px;font-size:14px;font-weight:650}.links a{text-decoration:none;color:#37544d}
   main{padding:64px 0 80px}.eyebrow{color:var(--teal);font-size:12px;font-weight:850;letter-spacing:.09em;text-transform:uppercase}h1{font-size:clamp(38px,7vw,62px);line-height:1.04;letter-spacing:-.045em;max-width:800px;margin:12px 0 18px}h2{font-size:27px;line-height:1.15;letter-spacing:-.025em;margin:42px 0 14px}h3{font-size:18px;margin:0 0 6px}p,li{color:#304a44}.lead{font-size:19px;max-width:760px}.card{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:22px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.grid .card{margin:0}.callout{background:var(--pale);border-left:4px solid var(--teal);border-radius:0 13px 13px 0;padding:18px 20px;margin:26px 0}.button{display:inline-block;border:0;border-radius:10px;background:var(--teal);color:white;text-decoration:none;font-weight:750;padding:11px 17px;margin:10px 8px 0 0}.button.alt{background:white;color:#0e6e5c;border:1px solid #b9d2ca}.meta{font-size:13px;color:#526b65}.price{font-size:30px;font-weight:850;color:var(--ink)}.price small{font-size:13px;color:var(--muted);font-weight:500}.best{border:2px solid var(--teal);position:relative}.tag{display:inline-block;background:var(--teal);color:white;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;margin-bottom:12px}.table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:12px}.table-wrap:focus{outline:3px solid #8ccfc3;outline-offset:2px}.table-wrap table{min-width:760px;border:0;margin:0}table{width:100%;border-collapse:collapse;background:white;border:1px solid var(--line)}caption{text-align:left;font-weight:800;color:var(--ink);padding:13px 12px;background:var(--pale)}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#0b6557}.sources li{margin-bottom:7px}footer{background:#0b2a25;color:#c7ddd7;padding:34px 0;font-size:12px}footer p{color:#96b3ab}.footlinks{display:flex;flex-wrap:wrap;gap:14px}.footlinks a{color:#d9ebe6}
   @media(max-width:650px){.links a:not(:last-child){display:none}.grid{grid-template-columns:1fr}main{padding-top:42px}h1{font-size:42px}table{font-size:13px}th,td{padding:9px}}
+
+  .upsell{margin:36px 0 8px;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .upsell h2{margin-top:8px}.upsell-score{display:inline-flex;background:var(--pale);color:#0e6e5c;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+  .upsell-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .upsell-panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:#f7faf8}
+  .upsell-panel.pass{background:#e8f4f0;border-color:#b9d2ca}
+  .upsell input[type=email],.upsell input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  .upsell button,.upsell .button{width:100%;text-align:center}
+  .upsell-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .upsell-pill{background:#eef3f1;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:650}
+  .upsell-error{color:#b4341f;font-size:12px}.upsell-success{background:#e9f6ef;border:1px solid #bce4ce;border-radius:10px;padding:10px;color:#0e6e5c;font-size:13px}
+  .score-box{display:grid;gap:10px;margin:18px 0}
+  .score-box label{font-size:13px;font-weight:700}
+  .missed-set{display:flex;flex-wrap:wrap;gap:10px}
+  @media(max-width:650px){.upsell-grid{grid-template-columns:1fr}}
 </style></head><body>
   <header class="wrap"><nav class="nav" aria-label="Primary navigation"><a class="brand" href="/">PulseRN</a><div class="links"><a href="/how-it-works/">How it works</a><a href="/learn/">Guides</a><a href="/pricing/">Pricing</a><a href="/app/sign-in">Sign in</a></div></nav></header>
   <main class="wrap"><div class="eyebrow">Free practice</div><h1>Try 20 free NCLEX-RN practice questions.</h1><p class="lead">Start with a question. Four free sets cover pharmacology, prioritization, dosage calculation, and Next Generation NCLEX (NGN) bow-tie items, five questions each. No account or card is needed, and the answer and rationale are on the page.</p>
@@ -17,5 +32,46 @@
       </div><p class="meta">Each linked set publishes its sources, content digest, and RN-review record.</p></section>
       <section><h2>Use the free practice as a study loop</h2><ol><li>Commit to an answer before opening the rationale.</li><li>Name whether a miss came from knowledge, calculation, prioritization, or the item format.</li><li>Read the cited sources when a rationale surprises you.</li><li>Return to the <a href="/learn/2026-nclex-rn-test-plan/">2026 NCLEX-RN Test Plan guide</a> or the <a href="/learn/nclex-clinical-judgment/">clinical judgment guide</a> before the next round.</li></ol></section>
       <section><h2>What this free test shows</h2><div class="card"><p>This page is a free sample of PulseRN's question-and-rationale loop, with no sign-in needed. Adaptive practice and readiness estimates live in the app. Read the <a href="/methodology/">methodology</a> for how they work, the <a href="/editorial-policy/">editorial policy</a> for how content is checked, or <a href="/pricing/">pricing</a> for current access.</p></div></section>
+      <section id="free-test-upsell" class="upsell" aria-labelledby="free-test-upsell-title">
+        <div class="score-box">
+          <label for="free-test-score">After you review the 20 questions, enter how many you got right</label>
+          <input id="free-test-score" data-score type="number" min="0" max="20" value="0">
+          <div class="missed-set" role="group" aria-label="Missed categories">
+            <label><input data-missed type="checkbox" value="Pharmacology"> Pharmacology</label>
+            <label><input data-missed type="checkbox" value="Prioritization"> Prioritization</label>
+            <label><input data-missed type="checkbox" value="Dosage calculation"> Dosage calculation</label>
+            <label><input data-missed type="checkbox" value="NGN bow-tie"> NGN bow-tie</label>
+          </div>
+        </div>
+        <div data-upsell-card>
+          <div style="text-align:center">
+            <span class="upsell-score" data-score-label>You scored 0 / 20</span>
+            <h2 id="free-test-upsell-title">Want to practice harder where it actually counted?</h2>
+            <p>Walk into the NCLEX-RN ready—not just hoping. Get a free 3-day mini-drill focused on the topics you missed, or open your full 7-day adaptive study plan right now.</p>
+            <div class="upsell-pills" data-missed-pills></div>
+          </div>
+          <div class="upsell-grid">
+            <div class="upsell-panel">
+              <p><strong>Email me a 3-day mini-drill</strong></p>
+              <p>One short set a day covering your missed categories with plain-English RN rationales.</p>
+              <form data-lead-form action="/api/leads" method="post">
+                <label class="sr-only" for="drill-email" style="position:absolute;left:-9999px">Email address</label>
+                <input id="drill-email" data-lead-email type="email" required placeholder="you@example.com">
+                <button data-lead-submit type="submit">Send My Weak-Area Drill</button>
+                <p class="upsell-error" data-lead-error hidden></p>
+              </form>
+              <div class="upsell-success" data-lead-success hidden>Sent! Check your inbox for Day 1 of your weak-area drill.</div>
+            </div>
+            <div class="upsell-panel pass">
+              <p><strong>Ready for the full experience?</strong></p>
+              <p>Unlock your daily adaptive plan, NGN bow-tie items, clinical rationale Q&amp;A, and weak-area tracking across all 8 NCSBN categories.</p>
+              <a class="button" data-free-pass href="/app/sign-up">Start Your 7-Day Free Pass</a>
+              <p class="meta" style="text-align:center">No card • No auto-renew • Full study library</p>
+            </div>
+          </div>
+          <p class="meta" style="text-align:center;margin-top:16px">Built by a working hospital RN • Designed to grade harder than test day</p>
+        </div>
+        <script src="/free-test-upsell.js" defer></script>
+      </section>
   <div class="callout"><strong>Start free. No card, no auto-renew.</strong><br><a class="button" href="/app/sign-up">Start the 7-day free pass</a><a class="button alt" href="/free-nclex-practice-test/">Try 20 free questions</a></div></main>
   <footer><div class="wrap"><div class="footlinks"><a href="/">Home</a><a href="/pricing/">Pricing</a><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial policy</a><a href="/about/">About</a><a href="/legal/">Terms, Privacy, and Disclaimer</a></div><p class="grading">Readiness self-assessments are graded more strictly than the NCLEX: a multi-part question counts only when every part is right, whereas the NCLEX can give partial credit.</p><p>Educational exam preparation only, not medical advice or a clinical reference. NCLEX® is a registered trademark of NCSBN, which is not affiliated with and does not endorse PulseRN.</p></div></footer></body></html>

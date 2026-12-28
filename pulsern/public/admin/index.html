@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>PulseRN Admin</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<script src="/attribution.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root { --paper:#f4f8f6; --ink:#102f2a; --muted:#45615a; --line:#d7e5e0; --teal:#0e7c6b; --white:#fff; --bad:#b4341f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+  main { width:min(100% - 32px, 1080px); margin:0 auto; padding:32px 0 64px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 18px; }
+  .card { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:14px; }
+  input { width:100%; padding:11px 12px; margin-bottom:10px; border:1px solid var(--line); border-radius:10px; font-size:15px; }
+  button { padding:10px 15px; border:0; border-radius:10px; background:var(--teal); color:#fff; font-size:14.5px; font-weight:650; cursor:pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid #f4b942; outline-offset:3px; }
+  .err { color:var(--bad); font-size:13.5px; }
+  .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi span { display:block; color:var(--muted); font-size:12px; font-weight:650; }
+  .kpi b { font-size:24px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--teal); font-size:12px; }
+  .hidden { display:none; }
+  a { color:var(--teal); }
+  @media (min-width: 720px) { .kpis { grid-template-columns:repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PulseRN Admin</h1>
+    <p class="sub">Internal leads view. Admin accounts only.</p>
+  </header>
+
+  <div id="auth" class="card">
+    <p>Sign in with an admin account.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button type="button" id="signInBtn">Sign in</button>
+    <p id="autherr" class="err"></p>
+  </div>
+
+  <div id="denied" class="card hidden">
+    <h2>Page not found</h2>
+    <p>This page is not available.</p>
+    <p><a href="/">Back to PulseRN</a></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="kpis">
+      <div class="kpi"><span>Captured Leads</span><b id="kpiTotal">0</b></div>
+      <div class="kpi"><span>New (Last 7 Days)</span><b id="kpiRecent">0</b></div>
+      <div class="kpi"><span>Active Paid</span><b>See owner tools</b></div>
+      <div class="kpi"><span>Trialing / Past Due</span><b>See owner tools</b></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;font-size:16px">Recent Free-Test Leads</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Email</th><th>Score</th><th>Missed Categories</th><th>Source</th><th>Captured</th></tr>
+          </thead>
+          <tbody id="leadRows">
+            <tr><td colspan="5">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="loaderr" class="err"></p>
+    </div>
+  </div>
+</main>
+<script>
+const SUPABASE_URL = "https://xlfdywudgamrnzjwtrtd.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_wH9FG2HgmC9hrvqNO4hZiQ_eJi86SUd";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+function show(id) {
+  for (const name of ["auth", "denied", "app"]) {
+    document.getElementById(name).classList.toggle("hidden", name !== id);
+  }
+}
+
+async function loadLeads() {
+  const err = document.getElementById("loaderr");
+  err.textContent = "";
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.access_token) { show("auth"); return; }
+  const response = await fetch("/api/leads", {
+    headers: { Authorization: "Bearer " + session.access_token },
+  });
+  if (response.status === 401) { show("auth"); return; }
+  if (response.status === 404) { show("denied"); return; }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    show("app");
+    err.textContent = payload.error || "Could not load leads.";
+    return;
+  }
+  show("app");
+  document.getElementById("kpiTotal").textContent = String(payload.totalLeads ?? 0);
+  document.getElementById("kpiRecent").textContent = String(payload.recentLeads ?? 0);
+  const rows = payload.leads ?? [];
+  const body = document.getElementById("leadRows");
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5">No leads captured yet. Finish the free quiz and submit a test email.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map((lead) => {
+    const score = lead.score !== null && lead.total !== null ? `${lead.score}/${lead.total}` : "—";
+    const missed = (lead.missed_categories ?? []).join(", ") || "—";
+    const captured = lead.created_at ? new Date(lead.created_at).toLocaleDateString() : "—";
+    return `<tr><td>${esc(lead.email)}</td><td>${esc(score)}</td><td>${esc(missed)}</td><td>${esc(lead.source)}</td><td>${esc(captured)}</td></tr>`;
+  }).join("");
+}
+
+async function signIn() {
+  const err = document.getElementById("autherr");
+  err.textContent = "";
+  const { error } = await sb.auth.signInWithPassword({
+    email: document.getElementById("email").value,
+    password: document.getElementById("pw").value,
+  });
+  if (error) { err.textContent = error.message; return; }
+  await loadLeads();
+}
+
+document.getElementById("signInBtn").addEventListener("click", signIn);
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) loadLeads();
+});
+</script>
+</body>
+</html>

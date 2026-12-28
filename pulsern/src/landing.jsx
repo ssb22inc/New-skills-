@@ -2,6 +2,7 @@ import React from "react";
 import { GRADING_NOTE } from "./grading-note.js";
 import { ON_PURPOSE } from "./on-purpose.js";
 import { planById } from "./pricing.js";
+import HeroSection from "./HeroSection.jsx";
 
 const freePassLabel = planById("pass1").name.toLowerCase();
 
@@ -53,8 +54,11 @@ export default function LandingPage({ onSignIn, onStart }) {
         .land-links { display: flex; align-items: center; gap: 22px; margin-left: auto; }
         .land-links a { color: #36534d; font-size: 14px; font-weight: 650; text-decoration: none; }
         .land-button { border: 0; border-radius: 11px; background: #0e7c6b; color: white; cursor: pointer;
-          font: inherit; font-weight: 750; padding: 11px 17px; box-shadow: 0 8px 20px rgba(14,124,107,.15); }
+          font: inherit; font-weight: 750; padding: 11px 17px; box-shadow: 0 8px 20px rgba(14,124,107,.15);
+          text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        .landing-shell a.land-button { color: #fff; text-decoration: none; }
         .land-button.secondary { background: white; color: #0e6e5c; border: 1px solid #b9d2ca; box-shadow: none; }
+        .landing-shell a.land-button.secondary { color: #0e6e5c; }
         .land-hero { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 68px; padding: 72px 0 80px; }
         .land-eyebrow { color: #0e6e5c; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
         .land-hero h1 { max-width: 700px; font-size: clamp(42px, 6vw, 70px); line-height: 1.02; letter-spacing: -.052em; margin: 14px 0 20px; }
@@ -67,6 +71,10 @@ export default function LandingPage({ onSignIn, onStart }) {
         .land-purpose-line { margin: 6px 0 0; color: #d7ebe6; font-size: 15px; line-height: 1.4; }
         .land-actions { display: flex; flex-wrap: wrap; gap: 11px; margin: 22px 0 17px; }
         .land-note { color: #4d665f; font-size: 13px; margin: 0; }
+        .land-trust { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+        .land-trust > div { background:#fff; border:1px solid #dbe7e3; border-radius:12px; padding:10px 12px; }
+        .land-trust-title { margin:0; font-size:13px; font-weight:800; color:#102f2a; }
+        .land-trust p { margin:2px 0 0; color:#4d665f; font-size:12px; }
         .land-product { position: relative; margin:0; background: #0d302b; border-radius: 26px; padding: 14px;
           box-shadow: 0 30px 70px rgba(15,46,41,.22); transform: rotate(1deg); }
         .land-product:before { content: ""; position: absolute; inset: -20px 32px auto -22px; height: 130px;
@@ -143,7 +151,7 @@ export default function LandingPage({ onSignIn, onStart }) {
           .land-hero h1 { font-size:43px; }
           .land-purpose { padding: 14px; }
           .land-purpose-title { font-size: 18px; }
-          .land-proof-grid, .land-grid, .land-sample-grid, .land-faq, .land-screen-grid { grid-template-columns:1fr; }
+          .land-proof-grid, .land-grid, .land-sample-grid, .land-faq, .land-screen-grid, .land-trust { grid-template-columns:1fr; }
           .land-proof-cell { min-height:auto; padding:20px; }
           .land-section { padding:58px 0; }
           .land-author { grid-template-columns:1fr; }
@@ -170,20 +178,14 @@ export default function LandingPage({ onSignIn, onStart }) {
       <main data-pulsern-landing="rendered-react">
         <section className="land-container land-hero">
           <div>
-            <div className="land-eyebrow">Built by a working hospital RN</div>
-            <h1>NCLEX-RN prep that brings back <span>what you miss.</span></h1>
-            <p className="land-lead">Every session starts with a question, not a lecture. What you miss comes back right before you'd forget it, and adaptive practice works your weak areas.</p>
-            <aside className="land-purpose" aria-label="On purpose">
-              <p className="land-purpose-kicker">{ON_PURPOSE.eyebrow}</p>
-              <p className="land-purpose-title">{ON_PURPOSE.headline}</p>
-              <p className="land-purpose-line">{ON_PURPOSE.support}</p>
-            </aside>
-            <div className="land-actions">
-              <button className="land-button" type="button" onClick={onStart}>Start the {freePassLabel}</button>
-              <a className="land-button secondary" href="/how-it-works/">See how it works</a>
-            </div>
-            <p className="land-note">No card needed for the free pass. Educational exam preparation only.</p>
-            <p className="land-note" style={{ marginTop: 12 }}><a href="/app/">Open the study app</a> to install PulseRN from your browser.</p>
+            <HeroSection>
+              <aside className="land-purpose" aria-label="On purpose">
+                <p className="land-purpose-kicker">{ON_PURPOSE.eyebrow}</p>
+                <p className="land-purpose-title">{ON_PURPOSE.headline}</p>
+                <p className="land-purpose-line">{ON_PURPOSE.support}</p>
+              </aside>
+            </HeroSection>
+            <p className="land-note" style={{ marginTop: 12 }}><a href="/how-it-works/">See how it works</a> · <a href="/app/">Open the study app</a> to install PulseRN from your browser.</p>
           </div>
           <figure className="land-product">
             <img className="land-product-image" src="/product/pulsern-adaptive-practice.png" width="720" height="620" fetchpriority="high" alt="PulseRN adaptive NCLEX practice screen with one question, four answer choices, and the control to check the answer" />

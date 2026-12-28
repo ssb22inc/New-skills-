@@ -1,0 +1,160 @@
+/* Lead capture and the admin leads list.
+   POST /api/leads is public. GET /api/leads is admin-only. Secrets stay
+   server-side; a missing key must fail closed without echoing the value. */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { fakeSupabase, fakeRes } from "./helpers/fake-supabase.js";
+
+let db;
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => db }));
+
+const ENV_KEYS = [
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "RESEND_API_KEY",
+  "RESEND_FROM_EMAIL",
+  "RESEND_AUDIENCE_ID",
+  "ADMIN_EMAILS",
+];
+
+const savedEnv = {};
+
+beforeEach(() => {
+  for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
+  process.env.SUPABASE_URL = "http://supabase.test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-for-tests";
+  process.env.RESEND_API_KEY = "re_test_key";
+  process.env.RESEND_FROM_EMAIL = "PulseRN <sheldon@pulsern.app>";
+  process.env.RESEND_AUDIENCE_ID = "aud_test";
+  process.env.ADMIN_EMAILS = "owner@pulsern.app, other-admin@pulsern.app";
+  db = fakeSupabase(
+    { leads: [] },
+    {
+      users: {
+        "t-admin": { id: "u-admin", email: "Owner@PulseRN.app" },
+        "t-student": { id: "u-student", email: "student@example.com" },
+      },
+      unique: { leads: [["email"]] },
+    },
+  );
+  vi.stubGlobal("fetch", vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ id: "email_1" }),
+    text: async () => "",
+  })));
+});
+
+afterEach(() => {
+  for (const key of ENV_KEYS) {
+    if (savedEnv[key] === undefined) delete process.env[key];
+    else process.env[key] = savedEnv[key];
+  }
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+async function call(method, { body, token, headers } = {}) {
+  const { default: handler } = await import("../api/leads.js");
+  const res = fakeRes();
+  await handler({
+    method,
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    body,
+  }, res);
+  return res;
+}
+
+describe("POST /api/leads", () => {
+  it("rejects an invalid email without writing a row or calling Resend", async () => {
+    const res = await call("POST", { body: { email: "not-an-email", score: 12, total: 20 } });
+    expect(res.code).toBe(400);
+    expect(res.body.error).toMatch(/valid email/i);
+    expect(db.from("leads").select()).toBeTruthy();
+    const rows = (await db.from("leads").select()).data;
+    expect(rows).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid lead, syncs Resend, and never returns secrets", async () => {
+    const res = await call("POST", {
+      body: {
+        email: " Student@Example.COM ",
+        source: "free_nclex_practice_test",
+        score: 14,
+        total: 20,
+        missedCategories: ["Pharmacology", "NGN bow-tie"],
+      },
+    });
+    expect(res.code).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    const dumped = JSON.stringify(res.body);
+    expect(dumped).not.toMatch(/service-role-for-tests|re_test_key|SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY/);
+
+    const rows = (await db.from("leads").select()).data;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].email).toBe("student@example.com");
+    expect(rows[0].score).toBe(14);
+    expect(rows[0].total).toBe(20);
+    expect(rows[0].missed_categories).toEqual(["Pharmacology", "NGN bow-tie"]);
+
+    const urls = fetch.mock.calls.map((call) => String(call[0]));
+    expect(urls.some((url) => url.includes("api.resend.com"))).toBe(true);
+  });
+
+  it("fails closed when required env vars are missing and does not leak their names' values", async () => {
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.RESEND_API_KEY;
+    const res = await call("POST", { body: { email: "ok@example.com" } });
+    expect(res.code).toBe(500);
+    expect(res.body.error).toMatch(/configuration/i);
+    expect(JSON.stringify(res.body)).not.toMatch(/service-role|re_test|your_/);
+    expect((await db.from("leads").select()).data).toEqual([]);
+  });
+});
+
+describe("GET /api/leads", () => {
+  beforeEach(async () => {
+    db = fakeSupabase(
+      {
+        leads: [{
+          id: "lead-1",
+          email: "student@example.com",
+          source: "free_nclex_practice_test",
+          score: 14,
+          total: 20,
+          missed_categories: ["Pharmacology"],
+          created_at: "2026-12-27T12:00:00.000Z",
+        }],
+      },
+      {
+        users: {
+          "t-admin": { id: "u-admin", email: "Owner@PulseRN.app" },
+          "t-student": { id: "u-student", email: "student@example.com" },
+        },
+      },
+    );
+  });
+
+  it("blocks unauthenticated callers", async () => {
+    const res = await call("GET");
+    expect(res.code).toBe(401);
+    expect(res.body.leads).toBeUndefined();
+  });
+
+  it("blocks a signed-in non-admin", async () => {
+    const res = await call("GET", { token: "t-student" });
+    expect(res.code).toBe(404);
+    expect(res.body.leads).toBeUndefined();
+  });
+
+  it("returns recent leads to an ADMIN_EMAILS account", async () => {
+    const res = await call("GET", { token: "t-admin" });
+    expect(res.code).toBe(200);
+    expect(res.body.leads).toHaveLength(1);
+    expect(res.body.leads[0].email).toBe("student@example.com");
+    expect(JSON.stringify(res.body)).not.toMatch(/service-role-for-tests|re_test_key/);
+  });
+});

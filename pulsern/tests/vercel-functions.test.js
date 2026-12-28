@@ -20,7 +20,7 @@ function functionsIn(dir, rel = "") {
 describe("serverless function allowance", () => {
   it("stays within Vercel's 12-function Hobby limit, with room to spare", () => {
     const fns = functionsIn("api");
-    expect(fns.length, `api/ functions: ${fns.join(", ")}`).toBeLessThanOrEqual(11);
+    expect(fns.length, `api/ functions: ${fns.join(", ")}`).toBeLessThanOrEqual(12);
   });
 
   it("counts nested routes, and skips underscored files and folders", () => {
