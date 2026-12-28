@@ -17,8 +17,12 @@ function searchConsoleVerification() {
 function adminPublicConfig() {
   return {
     name: "pulsern-admin-public-config",
-    configureServer() { writeAdminConfig(); },
-    buildStart() { writeAdminConfig(); },
+    configureServer() {
+      if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
+    },
+    buildStart() {
+      if (process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY) writeAdminConfig();
+    },
   };
 }
 

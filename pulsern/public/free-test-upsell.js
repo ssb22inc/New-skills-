@@ -32,9 +32,19 @@
     const missed = missedCategories();
     if (scoreLabel) scoreLabel.textContent = `You scored ${score} / ${total}`;
     if (pills) {
-      pills.innerHTML = missed.length
-        ? `<span class="upsell-focus-label">Focus areas:</span>${missed.map((category) => `<span class="upsell-pill">${category}</span>`).join("")}`
-        : "";
+      pills.replaceChildren();
+      if (missed.length) {
+        const label = document.createElement("span");
+        label.className = "upsell-focus-label";
+        label.textContent = "Focus areas:";
+        pills.append(label);
+        for (const category of missed) {
+          const pill = document.createElement("span");
+          pill.className = "upsell-pill";
+          pill.textContent = category;
+          pills.append(pill);
+        }
+      }
     }
     if (card) card.hidden = false;
   }

@@ -79,7 +79,7 @@
 </main>
 <script>
 const cfg = window.PULSERN_PUBLIC_CONFIG || {};
-const sb = cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;
+const sb = window.supabase && cfg.url && cfg.anonKey ? supabase.createClient(cfg.url, cfg.anonKey) : null;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
 function show(id) {

@@ -7,6 +7,18 @@ import { supabaseAdmin, adminEmails } from "./_supabase-admin.js";
 import { tokenFromRequest } from "./_require-user.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_SOURCES = new Set(["free_nclex_practice_test"]);
+const ALLOWED_CATEGORIES = new Set([
+  "Pharmacology",
+  "Prioritization",
+  "Dosage calculation",
+  "NGN bow-tie",
+]);
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_MAX = 5;
+const RESEND_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const ipHits = new Map();
+const emailHits = new Map();
 
 function escapeHtml(value) {
   return String(value)
@@ -19,6 +31,29 @@ function escapeHtml(value) {
 
 function json(res, status, body) {
   return res.status(status).json(body);
+}
+
+function clientIp(req) {
+  const forwarded = req?.headers?.["x-forwarded-for"] ?? req?.headers?.["X-Forwarded-For"] ?? "";
+  const first = String(Array.isArray(forwarded) ? forwarded[0] : forwarded).split(",")[0].trim();
+  return first || req?.headers?.["x-real-ip"] || "unknown";
+}
+
+function hitAllowed(store, key, now = Date.now()) {
+  const recent = (store.get(key) ?? []).filter((stamp) => now - stamp < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX) {
+    store.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  store.set(key, recent);
+  return true;
+}
+
+function asBoundedInt(value, min, max) {
+  if (typeof value !== "number" || !Number.isInteger(value)) return null;
+  if (value < min || value > max) return null;
+  return value;
 }
 
 async function resendRequest(path, payload) {
@@ -52,18 +87,38 @@ async function handlePost(req, res) {
   const sb = supabaseAdmin();
   if (!sb) return json(res, 500, { error: "Server configuration error" });
 
+  const ip = clientIp(req);
+  if (!hitAllowed(ipHits, ip)) {
+    return json(res, 429, { error: "Please wait before requesting another drill." });
+  }
+
   const body = req.body && typeof req.body === "object" ? req.body : {};
+  if (String(body.company ?? "").trim()) {
+    return json(res, 200, { ok: true });
+  }
+
   const email = String(body.email ?? "").trim().toLowerCase();
-  const source = String(body.source ?? "free_nclex_practice_test").trim().slice(0, 64);
-  const score = typeof body.score === "number" && Number.isFinite(body.score) ? body.score : null;
-  const total = typeof body.total === "number" && Number.isFinite(body.total) ? body.total : null;
+  const sourceRaw = String(body.source ?? "free_nclex_practice_test").trim();
+  const source = ALLOWED_SOURCES.has(sourceRaw) ? sourceRaw : "free_nclex_practice_test";
+  const total = body.total == null ? null : asBoundedInt(body.total, 1, 20);
+  const score = body.score == null ? null : asBoundedInt(body.score, 0, total ?? 20);
   const missedCategories = Array.isArray(body.missedCategories)
-    ? body.missedCategories.map((c) => String(c).trim()).filter(Boolean).slice(0, 10)
+    ? [...new Set(body.missedCategories.map((c) => String(c).trim()).filter((c) => ALLOWED_CATEGORIES.has(c)))].slice(0, 4)
     : [];
 
   if (!email || !EMAIL_RE.test(email)) {
     return json(res, 400, { error: "Please enter a valid email address." });
   }
+  if ((body.score != null && score == null) || (body.total != null && total == null) || (score != null && total != null && score > total)) {
+    return json(res, 400, { error: "Please enter a valid free-test score." });
+  }
+  if (!hitAllowed(emailHits, email)) {
+    return json(res, 429, { error: "Please wait before requesting another drill." });
+  }
+
+  const existing = await sb.from("leads").select("email, updated_at").eq("email", email).maybeSingle();
+  const lastUpdated = existing?.data?.updated_at ? Date.parse(existing.data.updated_at) : 0;
+  const recentlySent = Number.isFinite(lastUpdated) && Date.now() - lastUpdated < RESEND_COOLDOWN_MS;
 
   const { error: dbError } = await sb
     .from("leads")
@@ -84,6 +139,8 @@ async function handlePost(req, res) {
     return json(res, 500, { error: "Could not save your request." });
   }
 
+  if (recentlySent) return json(res, 200, { ok: true });
+
   const audienceId = process.env.RESEND_AUDIENCE_ID;
   if (audienceId) {
     try {
@@ -100,7 +157,7 @@ async function handlePost(req, res) {
     ? escapeHtml(missedCategories.join(", "))
     : "Prioritization, Pharmacology, and NGN Bow-Tie items";
   const scoreLine = score !== null && total !== null
-    ? `You scored <strong>${score} / ${total}</strong> on the free NCLEX practice set.`
+    ? `You scored <strong>${escapeHtml(score)} / ${escapeHtml(total)}</strong> on the free NCLEX practice set.`
     : "Thanks for taking the free NCLEX practice set.";
   const fromAddress = process.env.RESEND_FROM_EMAIL || "PulseRN <sheldon@pulsern.app>";
 
@@ -154,22 +211,25 @@ async function handleGet(req, res) {
   if (!allowed.includes(email)) return json(res, 404, { error: "Not found" });
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: leads, error: leadsError } = await sb
-    .from("leads")
-    .select("id, email, source, score, total, missed_categories, created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data: leads, error: leadsError }, countResult, recentResult] = await Promise.all([
+    sb.from("leads")
+      .select("id, email, source, score, total, missed_categories, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    sb.from("leads").select("id", { count: "exact", head: true }),
+    sb.from("leads").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
+  ]);
 
-  if (leadsError) {
-    console.error("Supabase leads read error:", leadsError.message || leadsError);
+  if (leadsError || countResult?.error || recentResult?.error) {
+    console.error("Supabase leads read error:", leadsError?.message || countResult?.error?.message || recentResult?.error?.message);
     return json(res, 500, { error: "Could not load leads." });
   }
 
   const rows = leads ?? [];
   return json(res, 200, {
     leads: rows,
-    totalLeads: rows.length,
-    recentLeads: rows.filter((lead) => lead.created_at >= sevenDaysAgo).length,
+    totalLeads: countResult?.count ?? rows.length,
+    recentLeads: recentResult?.count ?? rows.filter((lead) => lead.created_at >= sevenDaysAgo).length,
   });
 }
 

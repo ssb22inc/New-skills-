@@ -104,6 +104,34 @@ describe("POST /api/leads", () => {
     expect(urls.some((url) => url.includes("api.resend.com"))).toBe(true);
   });
 
+  it("rejects an out-of-range score without writing a row", async () => {
+    const res = await call("POST", { body: { email: "ok@example.com", score: 99, total: 20 } });
+    expect(res.code).toBe(400);
+    expect((await db.from("leads").select()).data).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not send another Day 1 email for a lead updated in the last day", async () => {
+    db = fakeSupabase(
+      {
+        leads: [{
+          email: "student@example.com",
+          source: "free_nclex_practice_test",
+          score: 10,
+          total: 20,
+          missed_categories: [],
+          updated_at: new Date().toISOString(),
+        }],
+      },
+      { unique: { leads: [["email"]] } },
+    );
+    const res = await call("POST", {
+      body: { email: "student@example.com", score: 14, total: 20, missedCategories: ["Pharmacology"] },
+    });
+    expect(res.code).toBe(200);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("fails closed when required env vars are missing and does not leak their names' values", async () => {
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     delete process.env.RESEND_API_KEY;

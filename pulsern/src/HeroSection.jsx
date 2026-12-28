@@ -47,7 +47,7 @@ export default function HeroSection({ children, freePassHref = "/app/sign-up" })
         </div>
         <div>
           <p className="land-trust-title">Transparent Pricing</p>
-          <p>Keep studying from $99 when you&apos;re ready</p>
+          <p>Paid plans start at $99. See pricing for each window.</p>
         </div>
       </div>
     </div>

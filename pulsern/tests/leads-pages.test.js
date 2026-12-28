@@ -62,6 +62,28 @@ describe("admin leads dashboard", () => {
     expect(html).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|sb_publishable_/);
   });
 
+  it("writes only the public Supabase URL and anon key into the generated admin config", async () => {
+    const { writeAdminConfig } = await import("../ops/write-admin-config.mjs");
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "admin-config-"));
+    const outFile = join(dir, "config.js");
+    try {
+      writeAdminConfig({
+        url: "https://example.supabase.co",
+        anonKey: "public-anon-placeholder",
+        outFile,
+      });
+      const generated = readFileSync(outFile, "utf8");
+      expect(generated).toContain("https://example.supabase.co");
+      expect(generated).toContain("public-anon-placeholder");
+      expect(generated).not.toMatch(/SERVICE_ROLE|RESEND_API_KEY|re_/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("is disallowed in robots.txt like the other private owner pages", () => {
     const robots = read("public/robots.txt");
     expect(robots).toContain("Disallow: /admin/");
