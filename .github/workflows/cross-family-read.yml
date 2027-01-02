@@ -14,6 +14,11 @@
 # One read costs real money; it runs only when dispatched. It fails closed
 # without the OPENROUTER_API_KEY secret, and a report from any endpoint but the
 # production router can never carry Verdict: PASS (cross-family-lib).
+#
+# FULLBURN'S OWN KEY (human instruction 2026-12-04: separate Fullburn from
+# PulseRN). The key comes from the `fullburn` GitHub environment, not the
+# repository-wide secret PulseRN's content jobs spend from, so a Fullburn
+# review can neither drain nor be blocked by PulseRN's OpenRouter balance.
 name: cross-family-read
 
 on:
@@ -34,6 +39,7 @@ permissions:
 jobs:
   cross-family-read:
     runs-on: ubuntu-latest
+    environment: fullburn
     steps:
       - name: Refuse to run from anywhere but main
         if: github.ref != 'refs/heads/main'

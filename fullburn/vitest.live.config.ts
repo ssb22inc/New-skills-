@@ -10,7 +10,9 @@ export default defineConfig({
     include: ["engine/test/live/**/*.live.ts"],
     environment: "node",
     retry: 0,
-    testTimeout: 420_000,
+    // 600 s: the Langfuse read-back may wait 180 s and a sleeping warehouse
+    // may take its full 180 s wake window (engine/src/warehouse.ts).
+    testTimeout: 600_000,
     fileParallelism: false,
   },
 });
